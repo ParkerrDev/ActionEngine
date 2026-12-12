@@ -16,6 +16,7 @@ mod optimize;
 pub mod plan;
 pub mod policy;
 pub mod procedure;
+pub mod reduction;
 pub mod slots;
 pub mod soul;
 mod strategy;

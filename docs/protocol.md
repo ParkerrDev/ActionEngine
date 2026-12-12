@@ -81,3 +81,26 @@ Missing prices stay null. Totals are grouped by project. The engine never
 exports host usage. A stale implementation cannot run. Verify will quarantine
 a stale record. Undo the quarantine and the invalid revision to return to
 the previous definition, checking history at each step.
+
+## Host decisions
+
+A long-lived client should reopen its RPC session after replacing a project
+directory or remounting a volume. Every request checks the directory identity.
+File reads stay relative to the handle opened when the session started.
+
+The optional model_order array on suggest lists small_model and agent in
+host preference order. An empty array requests no model advice. The host can
+use its own latency, price and context estimates. Each named provider still
+requires its matching availability flag. Neither field grants permission.
+A single reviewed skill bound to a current verified action can return
+partial_plan with both revision IDs. Inspect the skill, resolve the missing
+arguments and preview a separate, explicitly authorized request. Correcting
+or retiring the action removes this suggestion.
+
+The Rust reduction module takes a bounded list of counts and sums over
+immutable text snapshots already supplied by the host. It validates every
+node before pruning unused results, combines duplicate counts, folds fixed
+literals, and can count independent snapshots on two threads. It never
+schedules shell commands or tool calls. No automatic promotion follows a
+library call. Use the independent reference and paired measurements in
+`cargo run --release --example measure` to check a proposed schedule.
