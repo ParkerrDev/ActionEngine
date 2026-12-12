@@ -3,7 +3,7 @@
 use crate::engine::{Error, Result, require};
 use crate::procedure::{self, Count, Step};
 use serde_json::{Value, json};
-use std::path::Path;
+use std::fs::File;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Task {
@@ -108,14 +108,14 @@ impl Task {
 
     /// Read a pinned project file once per path, even for a repeated slot.
     /// Cached data lasts only for this call.
-    pub(crate) fn evaluate(&self, root: &Path, native: bool, check: bool) -> Result<usize> {
+    pub(crate) fn evaluate(&self, root: &File, native: bool, check: bool) -> Result<usize> {
         let mut total = 0usize;
         let mut cache = None;
         for step in &self.steps {
             let n = match cache {
                 Some((path, n)) if path == &step.path => n,
                 _ => {
-                    let data = procedure::project_text(root, &step.path)?;
+                    let data = procedure::project_text_at(root, &step.path)?;
                     let n = self.reduce(&data, native);
                     if check {
                         require(n == self.reduce(&data, !native), "verification failed")?;
@@ -131,7 +131,7 @@ impl Task {
         Ok(total)
     }
 
-    pub(crate) fn verify(&self, root: &Path, v: &Value) -> Result<()> {
+    pub(crate) fn verify(&self, root: &File, v: &Value) -> Result<()> {
         let steps: Vec<Step> = serde_json::from_value(v.get("steps").cloned().unwrap_or_default())?;
         let term = v.get("filter").and_then(Value::as_str);
         require(

@@ -62,8 +62,12 @@ impl Count {
 /// # Errors
 /// Fails closed on unsafe or unreadable inputs.
 pub fn project_text(root: &Path, path: &str) -> Result<String> {
+    project_text_at(&std::fs::File::open(root)?, path)
+}
+
+pub(crate) fn project_text_at(root: &std::fs::File, path: &str) -> Result<String> {
     require(valid(path), "expected a regular project file")?;
-    let mut dir = std::fs::File::open(root)?;
+    let mut dir = root.try_clone()?;
     let mut parts = Path::new(path).components().peekable();
     for _ in 0..64 {
         let Some(Component::Normal(part)) = parts.next() else {

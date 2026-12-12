@@ -82,3 +82,29 @@ fn learning_and_recording_opt_out() -> Test {
     );
     Ok(())
 }
+
+#[test]
+fn a_long_lived_engine_rejects_a_replaced_project() -> Test {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path().join("work");
+    let previous = tmp.path().join("previous");
+    std::fs::create_dir(&root)?;
+    let mut e = Engine::open(&tmp.path().join("db"), &root)?;
+    for name in ["a", "b"] {
+        std::fs::write(root.join(name), "original")?;
+        e.request(
+            &json!({"version":1,"op":"observe","text":format!("count lines in {name}"),
+            "steps":[{"op":"lines","path":name}],"source":"test","answer":"1","consent":true}),
+        )?;
+    }
+    let run = json!({"version":1,"op":"run","text":"count lines in a","consent":true});
+    std::fs::rename(&root, &previous)?;
+    std::fs::create_dir(&root)?;
+    std::fs::write(root.join("a"), "different\nproject")?;
+    assert!(e.request(&run).is_err());
+    assert!(e.request(&json!({"version":1,"op":"actions"})).is_err());
+    std::fs::rename(&root, tmp.path().join("other"))?;
+    std::fs::rename(previous, root)?;
+    assert_eq!(e.request(&run)?.get("text"), Some(&json!("1")));
+    Ok(())
+}

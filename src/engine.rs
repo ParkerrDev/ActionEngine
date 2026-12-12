@@ -39,6 +39,7 @@ pub fn database() -> PathBuf {
 pub struct Engine {
     db: Connection,
     root: PathBuf,
+    directory: std::fs::File,
     scope: String,
 }
 
@@ -64,7 +65,7 @@ pub(crate) fn head(db: &Connection, scope: &str, name: &str) -> Result<Option<Re
 pub(crate) struct Project<'a> {
     pub db: &'a Connection,
     pub scope: &'a str,
-    pub root: &'a Path,
+    pub root: &'a std::fs::File,
 }
 
 impl Project<'_> {
@@ -253,7 +254,8 @@ impl Engine {
     pub fn open(path: &Path, root: &Path) -> Result<Self> {
         use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _, OpenOptionsExt as _};
         let root = root.canonicalize()?;
-        let meta = root.metadata()?;
+        let directory = std::fs::File::open(&root)?;
+        let meta = directory.metadata()?;
         require(meta.is_dir(), "invalid project")?;
         let mut hash = blake3::Hasher::new();
         hash.update(root.as_os_str().as_encoded_bytes());
@@ -286,7 +288,24 @@ impl Engine {
             db.execute_batch(include_str!("schema.sql"))?;
         }
         db.execute_batch(crate::usage::SCHEMA)?;
-        Ok(Self { db, root, scope })
+        Ok(Self {
+            db,
+            root,
+            directory,
+            scope,
+        })
+    }
+
+    // An RPC client can outlive a checkout or mount. Never reopen a new
+    // project under the previous scope, even when its pathname is identical.
+    fn check_root(&self) -> Result<()> {
+        use std::os::unix::fs::MetadataExt as _;
+        let current = self.root.symlink_metadata()?;
+        let original = self.directory.metadata()?;
+        require(
+            current.is_dir() && current.dev() == original.dev() && current.ino() == original.ino(),
+            "project directory changed, reopen the session",
+        )
     }
 
     /// # Errors
@@ -294,6 +313,7 @@ impl Engine {
     pub fn request(&mut self, v: &Value) -> Result<Value> {
         require(v.get("version") == Some(&json!(1)), "expected protocol v1")?;
         require(crate::learn::on(), "learning disabled")?;
+        self.check_root()?;
         let mode = match string(v, "op")? {
             "explain" | "suggest" | "actions" | "history" | "inspect" | "stats" | "mine"
             | "memory" | "skills" | "export" => TransactionBehavior::Deferred,
@@ -304,7 +324,7 @@ impl Engine {
         let project = Project {
             db: &tx,
             scope: &self.scope,
-            root: &self.root,
+            root: &self.directory,
         };
         tx.execute_batch("SAVEPOINT request")?;
         let result = project.dispatch(v);
