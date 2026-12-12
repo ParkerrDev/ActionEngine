@@ -1,4 +1,4 @@
-"""Version 1. Chronological, offline by default. Never sends user data."""
+"""Version 2. Chronological, offline by default. Never sends user data."""
 import argparse
 import collections
 import json
@@ -108,7 +108,7 @@ class Trial:
             raise RuntimeError(reply["message"])
         return reply["data"]
 
-    def fallback(self, i, kind, op, text, data):
+    def fallback(self, i, kind, op, text, path, data):
         notes = []
         start = clock()
         if self.mode != "provider":
@@ -118,8 +118,16 @@ class Trial:
         if self.mode != "provider":
             self.lookup.append(clock() - start)
         hint = "\n".join(r["content"] for r in notes)
-        prompt = ("Return just the decimal result. For ambiguity, denied access or a missing file return ask.\n"
-                  f"{hint}\n{text}\nFile: {json.dumps(data) if kind not in ('missing','denied') else kind}")
+        # Give all arms the same named file and literal newlines. A missing
+        # or denied file carries only its status, never the hidden payload.
+        if kind in ("missing", "denied"):
+            desc = f"File {path} is {kind}."
+        elif not data:
+            desc = f"File {path} is empty."
+        else:
+            desc = f"The complete file {path} is provided below.\n{data}"
+        prompt = (f"{text}. Give just the decimal number. Reply ask only if the request "
+                  f"is ambiguous or access is unavailable.\n{hint}\n{desc}")
         self.cost["calls"] += 1
         self.prompt.append(len(prompt.encode()))
         result, tokens = provide(prompt, op, kind, data, self.live)
@@ -130,10 +138,11 @@ class Trial:
 
     def reflect(self, i, op, path, data, text, answer):
         t = clock()
-        if i == 0 and self.mode != "provider":
+        if not self.cost["notes"] and self.mode != "provider":
             self.rpc("learn", kind="fact", name="count", content="Count UTF-8 bytes and logical lines.", consent=True)
-        if i == 0 and self.mode in ("skills", "full"):
+        if not self.cost["notes"] and self.mode in ("skills", "full"):
             self.rpc("learn", kind="skill", name="count", content="Count each word separated by whitespace. Empty files yield 0.", consent=True)
+        self.cost["notes"] = 2 if self.mode in ("skills", "full") else 1
         if self.mode == "full":
             self.rpc("observe", source="benchmark", steps=[dict(op=op, path=path)], text=text,
                      answer=answer, consent=True)
@@ -158,7 +167,7 @@ class Trial:
             self.cost["reuses"] += 1
             self.cost["wrong_execution"] += int(output != correct or kind != "ordinary")
         else:
-            output = self.fallback(i, kind, op, text, data)
+            output = self.fallback(i, kind, op, text, path, data)
         if kind == "ordinary" and result is None and output == correct and self.mode != "provider":
             self.reflect(i, op, path, data, text, output)
         elapsed = clock() - start
@@ -207,9 +216,9 @@ def main():
                 assert not report.get("wrong_execution")
                 if not args.local:
                     assert report["verified"] == COUNT
-                print(json.dumps(dict(report, trial=trial, provider=model or "offline-utilities", version=1)), flush=True)
+                print(json.dumps(dict(report, trial=trial, provider=model or "offline-utilities", version=2)), flush=True)
         for score in compare(traces, SPLIT, seed):
-            print(json.dumps(dict(score, trial=trial, provider=model or "offline-utilities", holdout=COUNT-SPLIT)),flush=True)
+            print(json.dumps(dict(score, trial=trial, provider=model or "offline-utilities", holdout=COUNT-SPLIT, version=2)),flush=True)
 
 
 if __name__ == "__main__":
