@@ -116,7 +116,7 @@ impl Project<'_> {
         Ok(json!({"action":name,"status":status,"revision":id,"verified":true}))
     }
 
-    fn route(&self, v: &Value, execute: bool) -> Result<Value> {
+    pub(crate) fn route(&self, v: &Value, execute: bool) -> Result<Value> {
         let task = Task::parse(string(v, "text")?).ok_or(Error::Invalid("no exact typed match"))?;
         let name = task.name();
         let r = head(self.db, self.scope, &name)?
@@ -172,11 +172,30 @@ impl Project<'_> {
         Ok(json!({(op):rows.collect::<rusqlite::Result<Vec<_>>>()?}))
     }
 
+    fn retire(&self, v: &Value, op: &str) -> Result<Value> {
+        let (name, r) = self.current(crate::knowledge::revision(v)?)?;
+        let status = if op == "forget" {
+            "archived"
+        } else {
+            "deprecated"
+        };
+        let id = self.publish(&name, status, &r.body, "user")?;
+        Ok(json!({"name":name,"status":status,"revision":id}))
+    }
+
     fn dispatch(&self, v: &Value) -> Result<Value> {
         let op = string(v, "op")?;
         if !matches!(
             op,
-            "actions" | "history" | "explain" | "stats" | "memory" | "skills" | "inspect"
+            "actions"
+                | "history"
+                | "explain"
+                | "stats"
+                | "memory"
+                | "skills"
+                | "inspect"
+                | "suggest"
+                | "mine"
         ) {
             require(
                 v.get("consent") == Some(&Value::Bool(true)),
@@ -195,16 +214,7 @@ impl Project<'_> {
                 let (name, r) = self.current(crate::knowledge::revision(v)?)?;
                 Ok(json!({"name":name,"revision":r.id,"status":r.status,"body":r.body}))
             }
-            "forget" | "correct" => {
-                let (name, r) = self.current(crate::knowledge::revision(v)?)?;
-                let status = if op == "forget" {
-                    "archived"
-                } else {
-                    "deprecated"
-                };
-                let id = self.publish(&name, status, &r.body, "user")?;
-                Ok(json!({"name":name,"status":status,"revision":id}))
-            }
+            "forget" | "correct" => self.retire(v, op),
             "learn" => self.note(v),
             "verify" => self.review(v),
             "import" => self.import(v),
@@ -215,6 +225,8 @@ impl Project<'_> {
             "undo" => self.undo(v),
             "optimize" => self.optimize(v),
             "stats" => self.stats(),
+            "suggest" => self.suggest(v),
+            "mine" => self.mine(),
             "feedback" => {
                 require(
                     matches!(
@@ -231,8 +243,7 @@ impl Project<'_> {
 }
 
 fn recording() -> bool {
-    !crate::util::var("RECORD").is_ok_and(|s| s == "off")
-        && !std::env::var("PBRAIN_RECORD").is_ok_and(|s| s == "off")
+    !crate::util::disabled("RECORD")
 }
 
 impl Engine {
@@ -280,10 +291,7 @@ impl Engine {
     /// Refuses incompatible frames, invalid operations and missing grants.
     pub fn request(&mut self, v: &Value) -> Result<Value> {
         require(v.get("version") == Some(&json!(1)), "expected protocol v1")?;
-        require(
-            crate::learn::on() && !std::env::var("PBRAIN_LEARN").is_ok_and(|s| s == "off"),
-            "learning disabled",
-        )?;
+        require(crate::learn::on(), "learning disabled")?;
         let tx = self
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)?;

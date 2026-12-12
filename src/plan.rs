@@ -112,7 +112,7 @@ pub fn shown(plan: &Plan) -> Shown {
 pub fn json_of(plan: &Plan) -> Value {
     let shown = shown(plan);
     json!({"ok": true, "action": plan.action.name, "title": shown.title,
-        "command": shown.command, "undo": shown.undo})
+        "command": shown.command, "undo": shown.undo, "effects":crate::batch::describe(plan)})
 }
 
 /// Something done that can be taken back.

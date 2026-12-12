@@ -62,16 +62,18 @@ fn interrupted_writer_never_moves_the_head() -> Test {
 fn learning_and_recording_opt_out() -> Test {
     let tmp = tempfile::tempdir()?;
     for flag in ["PBRAIN_RECORD", "BS_RECORD", "PBRAIN_LEARN", "BS_LEARN"] {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_pbrain"))
-            .current_dir(tmp.path())
-            .env("PBRAIN_HOME", tmp.path())
-            .env(flag, "off")
-            .args(["learn", "fact", "test", "--consent"])
-            .stdin(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()?;
-        writeln!(child.stdin.take().ok_or("stdin")?, "private")?;
-        assert!(!child.wait()?.success());
+        for setting in ["off", "0", "FaLsE", "no"] {
+            let mut child = Command::new(env!("CARGO_BIN_EXE_pbrain"))
+                .current_dir(tmp.path())
+                .env("PBRAIN_HOME", tmp.path())
+                .env(flag, setting)
+                .args(["learn", "fact", "test", "--consent"])
+                .stdin(Stdio::piped())
+                .stderr(Stdio::null())
+                .spawn()?;
+            writeln!(child.stdin.take().ok_or("stdin")?, "private")?;
+            assert!(!child.wait()?.success());
+        }
     }
     let mut e = Engine::open(&tmp.path().join("state.db"), tmp.path())?;
     assert_eq!(

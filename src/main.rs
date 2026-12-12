@@ -7,6 +7,7 @@ use std::io::{BufRead as _, Read as _, Write as _};
 const OPS: &[&str] = &[
     "observe", "run", "explain", "history", "actions", "stats", "undo", "learn", "memory",
     "skills", "export", "import", "verify", "inspect", "forget", "correct", "feedback", "optimize",
+    "suggest", "mine",
 ];
 const HELP: &str = "pbrain  ·  project knowledge and verified actions
 
@@ -15,6 +16,8 @@ const HELP: &str = "pbrain  ·  project knowledge and verified actions
   pbrain mcp
   pbrain observe lines|words|bytes FILE ANSWER --consent
   pbrain explain REQUEST
+  pbrain suggest REQUEST
+  pbrain mine
   pbrain run REQUEST --consent
   pbrain actions | history | stats
   pbrain memory|skills [QUERY]
@@ -42,7 +45,7 @@ fn rpc(engine: &mut Engine, req: &Value) -> Value {
 fn mcp(engine: &mut Engine, req: &Value) -> Option<Value> {
     let id = req.get("id")?;
     let error = |code: i32, message: &str| json!({"jsonrpc":"2.0","id":id,"error":{"code":code,"message":message}});
-    let tools = ["actions", "explain", "stats", "memory", "skills"];
+    let tools = ["actions", "explain", "stats", "memory", "skills", "suggest"];
     let method = req.get("method").and_then(Value::as_str);
     let result = match method {
         Some("initialize") => json!({"protocolVersion":"2025-06-18","capabilities":{"tools":{}},

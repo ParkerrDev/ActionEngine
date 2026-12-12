@@ -196,6 +196,19 @@ pub fn var_os(name: &str) -> Option<std::ffi::OsString> {
     std::env::var_os(format!("BS_{name}")).or_else(|| std::env::var_os(format!("IMP_{name}")))
 }
 
+/// Opt-outs in either host take precedence over defaults and affirmative flags.
+#[must_use]
+pub fn disabled(name: &str) -> bool {
+    ["PBRAIN", "BS", "IMP"].iter().any(|prefix| {
+        std::env::var(format!("{prefix}_{name}")).is_ok_and(|v| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "off" | "false" | "0" | "no"
+            )
+        })
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

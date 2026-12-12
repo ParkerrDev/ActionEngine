@@ -79,7 +79,7 @@ fn now_ms() -> u64 {
 fn id() -> Option<&'static str> {
     static ID: OnceLock<Option<String>> = OnceLock::new();
     // A test's work is not the user's: it stays out of their trace.
-    if cfg!(test) {
+    if cfg!(test) || crate::util::disabled("RECORD") {
         return None;
     }
     ID.get_or_init(|| match crate::util::var("TRACE") {

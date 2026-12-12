@@ -2,6 +2,7 @@
 pub mod act;
 pub mod actions;
 mod audit;
+pub mod batch;
 pub mod craft;
 pub mod engine;
 pub mod fuzzy;
@@ -16,6 +17,7 @@ pub mod policy;
 pub mod procedure;
 pub mod slots;
 pub mod soul;
+mod strategy;
 pub mod synthesis;
 pub mod trace;
 mod transfer;

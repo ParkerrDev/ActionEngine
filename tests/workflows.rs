@@ -67,3 +67,37 @@ fn literal_filter_never_interprets_expressions() -> Test {
     assert!(op(&mut e, run(".*")).is_err());
     Ok(())
 }
+
+#[test]
+fn sequence_mining_is_non_overlapping_and_advisory() -> Test {
+    let dir = tempfile::tempdir()?;
+    let mut e = Engine::open(&dir.path().join("db"), dir.path())?;
+    for name in ["a", "b"] {
+        fs::write(dir.path().join(name), "word")?;
+        for kind in ["bytes", "lines"] {
+            let answer = if kind == "bytes" { "4" } else { "1" };
+            op(
+                &mut e,
+                json!({"op":"observe","source":"fixture","text":format!("count {kind} in {name}"),
+                "answer":answer,"steps":[{"op":kind,"path":name}]}),
+            )?;
+        }
+    }
+    for kind in ["bytes", "lines", "bytes", "lines"] {
+        op(
+            &mut e,
+            json!({"op":"run","text":format!("count {kind} in a")}),
+        )?;
+    }
+    let mined = op(&mut e, json!({"op":"mine"}))?;
+    assert_eq!(mined.pointer("/sequences/0/support"), Some(&json!(2)));
+    assert_eq!(
+        mined.pointer("/sequences/0/requires_review"),
+        Some(&json!(true))
+    );
+    let plan = op(&mut e, json!({"op":"suggest","text":"count bytes in b"}))?;
+    assert_eq!(plan.get("strategy"), Some(&json!("action")));
+    let plan = op(&mut e, json!({"op":"suggest","text":"which one?"}))?;
+    assert_eq!(plan.get("strategy"), Some(&json!("ask")));
+    Ok(())
+}

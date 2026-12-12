@@ -39,7 +39,7 @@ pub const MAX_OUT: usize = 4000;
 /// request as new as the first time, which is what a benchmark measures.
 #[must_use]
 pub fn on() -> bool {
-    !crate::util::var("LEARN").is_ok_and(|v| v == "off")
+    !crate::util::disabled("LEARN")
 }
 
 /// The most slot values kept as having worked.
