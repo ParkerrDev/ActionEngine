@@ -99,8 +99,7 @@ pub fn shown(plan: &Plan) -> Shown {
         .show
         .clone()
         .or(last)
-        .map(|line| filled(&line, &plan.vars))
-        .unwrap_or_default();
+        .map_or_else(String::new, |line| filled(&line, &plan.vars));
     Shown {
         title,
         command,

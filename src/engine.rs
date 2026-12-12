@@ -1,6 +1,6 @@
 //! A transaction publishes a revision and moves its project head together.
 //! The database contains evidence digests, never the original file contents.
-use crate::procedure::{self, Step};
+use crate::synthesis::{self, Task};
 use rusqlite::{Connection, OptionalExtension as _, TransactionBehavior, params};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -92,10 +92,9 @@ impl Project<'_> {
     fn observe(&self, v: &Value) -> Result<Value> {
         let source = string(v, "source")?;
         require(crate::knowledge::key(source), "invalid source")?;
-        let steps: Vec<Step> = serde_json::from_value(v.get("steps").cloned().unwrap_or_default())?;
-        let step = procedure::verify(self.root, string(v, "text")?, &steps, string(v, "answer")?)?;
-        let name = format!("count-{}", step.op.word());
-        let evidence = blake3::hash(step.path.as_bytes()).to_hex().to_string();
+        let task = Task::parse(string(v, "text")?).ok_or(Error::Invalid("unrecognized request"))?;
+        task.verify(self.root, v)?;
+        let name = task.name();
         let previous = head(self.db, self.scope, &name)?;
         require(
             !previous
@@ -103,22 +102,14 @@ impl Project<'_> {
                 .is_some_and(|r| matches!(r.status.as_str(), "deprecated" | "archived")),
             "action retired, undo to learn again",
         )?;
-        let mut samples = previous
-            .as_ref()
-            .and_then(|r| r.body.get("samples"))
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        if !samples.iter().any(|p| p.as_str() == Some(&evidence)) && samples.len() < 8 {
-            samples.push(json!(evidence));
-        }
-        let status = if samples.len() >= 2 {
+        let body = task.definition(previous.as_ref().map(|r| &r.body))?;
+        let status = if synthesis::supported(&body) {
             "active"
         } else {
             "candidate"
         };
-        let body = json!({"op":step.op,"slot":"project_text","samples":samples});
         let id = match previous {
+            Some(r) if r.status == "optimized" && status == "active" => r.id,
             Some(r) if r.body == body && r.status == status => r.id,
             _ => self.publish(&name, status, &body, source)?,
         };
@@ -126,36 +117,27 @@ impl Project<'_> {
     }
 
     fn route(&self, v: &Value, execute: bool) -> Result<Value> {
-        let start = Instant::now();
-        let step =
-            procedure::parse(string(v, "text")?).ok_or(Error::Invalid("no exact typed match"))?;
-        let name = format!("count-{}", step.op.word());
+        let task = Task::parse(string(v, "text")?).ok_or(Error::Invalid("no exact typed match"))?;
+        let name = task.name();
         let r = head(self.db, self.scope, &name)?
             .ok_or(Error::Invalid("no matching action in this project"))?;
+        let shape = task.shape();
         require(
-            r.body.get("op") == Some(&json!(step.op)),
+            r.body.get("shape").is_none_or(|record| *record == shape)
+                && r.body.get("op") == shape.pointer("/nodes/0/reduce"),
             "procedure mismatch",
         )?;
+        let enabled =
+            matches!(r.status.as_str(), "active" | "optimized") && synthesis::supported(&r.body);
         if !execute {
-            return Ok(
-                json!({"action":name,"status":r.status,"revision":r.id,"reason":"typed file slot, project scope and count operation match","effect":"read one project file","path":step.path}),
-            );
+            return Ok(json!({"action":name,"status":r.status,"revision":r.id,
+                "reason":if enabled{"Exact typed match supported by distinct verified inputs."}else{"Inactive or missing distinct local evidence."},
+                "strategy":if enabled{"action"}else{"ask"},"fallback":"Ask before using a model.",
+                "effect":"read project text","path":task.steps.first().map(|s|&s.path),"reads":task.steps,
+                "permissions":["project.read"],"samples":r.body.get("samples").and_then(Value::as_array).map(Vec::len)}));
         }
-        require(r.status == "active", "action needs distinct local evidence")?;
-        let data = procedure::project_text(self.root, &step.path);
-        let micros = i64::try_from(start.elapsed().as_micros()).unwrap_or(i64::MAX);
-        if recording() {
-            self.db.execute(
-                "INSERT INTO runs(scope,rev,outcome,micros) VALUES(?,?,?,?)",
-                params![
-                    self.scope,
-                    r.id,
-                    if data.is_ok() { "ok" } else { "unavailable" },
-                    micros
-                ],
-            )?;
-        }
-        let result = step.op.apply(&data?);
+        require(enabled, "action needs distinct local evidence")?;
+        let result = task.evaluate(self.root, r.status == "optimized", false)?;
         Ok(
             json!({"action":name,"status":r.status,"revision":r.id,"text":result.to_string(),"inference":0,"tokens":0}),
         )
@@ -201,28 +183,49 @@ impl Project<'_> {
                 "explicit consent required",
             )?;
         }
+        if matches!(
+            op,
+            "learn" | "import" | "observe" | "verify" | "optimize" | "feedback"
+        ) {
+            require(recording(), "recording disabled")?;
+        }
         match op {
-            "memory"|"skills"=>self.search(v,op),
-            "inspect"=>{
-                let (name,r)=self.current(crate::knowledge::revision(v)?)?;
+            "memory" | "skills" => self.search(v, op),
+            "inspect" => {
+                let (name, r) = self.current(crate::knowledge::revision(v)?)?;
                 Ok(json!({"name":name,"revision":r.id,"status":r.status,"body":r.body}))
             }
-            "forget"|"correct"=>{
-                let (name,r)=self.current(crate::knowledge::revision(v)?)?;
-                let status=if op=="forget"{"archived"}else{"deprecated"};
-                let id=self.publish(&name,status,&r.body,"user")?;
+            "forget" | "correct" => {
+                let (name, r) = self.current(crate::knowledge::revision(v)?)?;
+                let status = if op == "forget" {
+                    "archived"
+                } else {
+                    "deprecated"
+                };
+                let id = self.publish(&name, status, &r.body, "user")?;
                 Ok(json!({"name":name,"status":status,"revision":id}))
             }
-            "learn"=>{require(recording(),"learning disabled")?;self.note(v)}
-            "verify"=>self.review(v),
-            "import"=>{require(recording(),"learning disabled")?;self.import(v)}
-            "export"=>self.export(v),
-            "observe"=>{require(recording(),"learning disabled")?; self.observe(v)}
-            "run"|"explain"=>self.route(v,op=="run"),
-            "history"|"actions"=>self.list(op),
-            "undo"=>self.undo(v),
-            "stats"=>Ok(self.db.query_row("SELECT count(*),coalesce(sum(outcome='ok'),0),coalesce(sum(micros),0) FROM runs WHERE scope=?",[self.scope],|r|Ok(json!({"runs":r.get::<_,i64>(0)?,"successful":r.get::<_,i64>(1)?,"micros":r.get::<_,i64>(2)?})))?),
-            _=>Err(Error::Invalid("unsupported operation"))
+            "learn" => self.note(v),
+            "verify" => self.review(v),
+            "import" => self.import(v),
+            "export" => self.export(v),
+            "observe" => self.observe(v),
+            "run" | "explain" => self.route(v, op == "run"),
+            "history" | "actions" => self.list(op),
+            "undo" => self.undo(v),
+            "optimize" => self.optimize(v),
+            "stats" => self.stats(),
+            "feedback" => {
+                require(
+                    matches!(
+                        v.get("outcome").and_then(Value::as_str),
+                        Some("cancelled" | "failure" | "unknown")
+                    ),
+                    "expected non-success outcome",
+                )?;
+                Ok(json!({"recorded":true}))
+            }
+            _ => Err(Error::Invalid("unsupported operation")),
         }
     }
 }
@@ -284,13 +287,22 @@ impl Engine {
         let tx = self
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let result = Project {
+        let start = Instant::now();
+        let project = Project {
             db: &tx,
             scope: &self.scope,
             root: &self.root,
+        };
+        tx.execute_batch("SAVEPOINT request")?;
+        let result = project.dispatch(v);
+        if result.is_err() {
+            tx.execute_batch("ROLLBACK TO request")?;
         }
-        .dispatch(v)?;
+        tx.execute_batch("RELEASE request")?;
+        if recording() {
+            project.audit(v, &result, start)?;
+        }
         tx.commit()?;
-        Ok(result)
+        result
     }
 }

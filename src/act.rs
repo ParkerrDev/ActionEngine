@@ -90,8 +90,7 @@ pub fn load() -> (Store, Vec<String>) {
     }
     let (mut store, mut problems) = Store::parse(SEED);
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir())
-        .map(|d| d.flatten().map(|e| e.path()).collect())
-        .unwrap_or_default();
+        .map_or_else(|_| Vec::new(), |d| d.flatten().map(|e| e.path()).collect());
     files.retain(|p| {
         p.extension().is_some_and(|e| e == "act")
             // `BS_LEARN=off`: as if nothing had been learned yet.
@@ -456,6 +455,9 @@ fn spans<'a>(words: &'a [&'a str]) -> impl Iterator<Item = String> + 'a {
 /// Who calls MCP tools for an action: the text a tool answered, or why it
 /// could not be called.
 pub trait Tools {
+    /// The host decides where to show an answer or diagnostic.
+    fn display(&mut self, _failed: bool, _text: &str) {}
+
     /// # Errors
     /// With the reason, when the server or the tool fails.
     fn call(&mut self, server: &str, tool: &str, args: &Value) -> Result<String, String>;
@@ -684,7 +686,6 @@ fn call_status(
     (server, tool, args): (&str, &str, &str),
     print: bool,
 ) -> i32 {
-    use std::io::Write as _;
     let template: Value = serde_json::from_str(args).unwrap_or(Value::Null);
     let sent = arguments(&template, &plan.vars);
     let started = Instant::now();
@@ -702,9 +703,9 @@ fn call_status(
     let text = answer.unwrap_or_else(|why| why);
     // What went wrong is always said; an answer only when asked for.
     if failed {
-        let _ = writeln!(std::io::stderr().lock(), "{server} {tool}: {text}");
+        tools.display(true, &format!("{server} {tool}: {text}"));
     } else if print {
-        let _ = writeln!(std::io::stdout().lock(), "{text}");
+        tools.display(false, &text);
     }
     i32::from(failed)
 }

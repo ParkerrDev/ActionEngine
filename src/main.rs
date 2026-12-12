@@ -6,7 +6,7 @@ use std::io::{BufRead as _, Read as _, Write as _};
 
 const OPS: &[&str] = &[
     "observe", "run", "explain", "history", "actions", "stats", "undo", "learn", "memory",
-    "skills", "export", "import", "verify", "inspect", "forget", "correct",
+    "skills", "export", "import", "verify", "inspect", "forget", "correct", "feedback", "optimize",
 ];
 const HELP: &str = "pbrain  ·  project knowledge and verified actions
 
@@ -22,7 +22,7 @@ const HELP: &str = "pbrain  ·  project knowledge and verified actions
   pbrain inspect REVISION
   pbrain export NAME REVISION CHANNEL --consent
   pbrain import CHANNEL --consent < bundle.json
-  pbrain verify|correct|forget|undo REVISION --consent";
+  pbrain verify|optimize|correct|forget|undo REVISION --consent";
 
 fn send(v: &Value) -> Result<()> {
     let mut out = std::io::stdout().lock();
@@ -125,7 +125,7 @@ fn command(engine: &mut Engine, op: &str, mut args: Vec<String>) -> Result<()> {
             let obj: Value = serde_json::from_str(&input()?)?;
             v = json!({"version":1,"op":op,"consent":consent,"channel":channel,"bundle":obj.get("bundle").unwrap_or(&obj)});
         }
-        ("undo" | "verify" | "inspect" | "forget" | "correct", [id]) => {
+        ("undo" | "optimize" | "verify" | "inspect" | "forget" | "correct", [id]) => {
             pbrain::util::put(&mut v, "revision", json!(id.parse::<i64>()?));
         }
         _ => {}

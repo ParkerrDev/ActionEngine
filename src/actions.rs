@@ -1373,11 +1373,7 @@ mac-open
                     read deputy mail_search {\"limit\":5}\n";
         let (s, problems) = Store::parse(text);
         assert_eq!(problems, Vec::<String>::new());
-        let steps = s
-            .actions
-            .first()
-            .map(|a| a.steps.clone())
-            .unwrap_or_default();
+        let steps = s.actions.first().map_or_else(Vec::new, |a| a.steps.clone());
         assert!(matches!(
             steps.first(),
             Some(Step::Call { print: false, .. })
@@ -1394,11 +1390,7 @@ mac-open
             "a\n  say go\n  set lights echo '[\"x\"]'\n  call s t {\"devices\":\"#lights\"}\n";
         let (s, problems) = Store::parse(text);
         assert_eq!(problems, Vec::<String>::new());
-        let steps = &s
-            .actions
-            .first()
-            .map(|a| a.steps.clone())
-            .unwrap_or_default();
+        let steps = &s.actions.first().map_or_else(Vec::new, |a| a.steps.clone());
         assert_eq!(
             steps.first(),
             Some(&Step::Set {
