@@ -1,34 +1,71 @@
 # Verification log
 
-Linux x86_64 and Darwin arm64, Rust 1.99.0, SQLite with FTS5. All commands run
-from the owning checkout. Test projects use private temporary directories.
-The installed clients are separate programs. A passing fixture covers only
-the behaviors described in its row.
+Read [the goal](goal.md) and [protocol](protocol.md) for scope. Commands run
+in the owning checkout. CI used Rust 1.99.0 on Linux x86_64 and Rust 1.100.1
+on Darwin arm64, with SQLite FTS5. Test roots, host homes and shared databases
+were disposable. A passing fixture covers only the behavior named here.
+Performance trials use a separate local model endpoint.
 
-| ID | State | Revision and reproducible evidence | Remaining work |
-| --- | --- | --- | --- |
-| C1 | ongoing | Agreed on separate owners and JSON lines v1. Shell 695015c, engine 031c9df, pBrainCode ed63f70 passed tests/transfer.py | Reconcile final commits |
-| C2 | checked | Shell 02022d1, cargo test passed 494. evals/accept.sh A4 A5 A7 measured gate p99 0.432 ms and idle shell 6.3 MiB. Pre-extraction bs lacked protocol discovery | Compare final release |
-| C3 | ongoing | Portable goal in docs/goal.md. This log tracks the original IDs | Refresh after each cutover |
-| C4 | checked | In-place repository rename. Shell 695015c, bin/test-upgrade PREVIOUS_BINARY twice preserved the command names, session and action, then restored the old executable. evals/checks/I4.sh matched master | Repeat with final binary |
-| P1 | partial | 031c9df bin/check, 89 tests on both platforms. pbrain protocol, rpc and read-only mcp | Extend typed procedures and policy |
-| P2 | partial | 695015c cargo test passed 410. A1 to A7 except A2 and A6 passed. A2 picked none, A6 missed two replies. A7 measured idle 5.6 MiB | Investigate both failures |
-| P3 | external | pBrainCode owner handles rename, migration, provider policies, Elevate, panes and sync. See its docs/progress.md | Reconcile final checks |
-| P4 | partial | 695015c uses published pbrain 42c587f for actions, act, slots, plan, learn, memory, craft, soul, guard, health, trace and fuzzy matching. Shell keeps record, pick and review as provider and terminal adapters | Update pin and test clean builds |
-| L1 | partial | 031c9df cargo test --test transfer covers versioned Markdown, FTS5 search, scope, review, retirement, undo and transfer | Test interrupted and concurrent writers |
-| L2 | partial | 42c587f cargo test actions and cargo test act cover the original .act runtime, checks, shell and MCP parameters | Extend bounded composition |
-| L3 | partial | Project observations retain operation and digests. No raw task or file contents in transferred procedures | Include failed runs and timing |
-| L4 | partial | cargo test --test reuse checks distinct typed examples. Shell C1 and C3 verified 10/10 learned and 10/10 repaired on next use | Extend beyond single reductions |
-| L5 | partial | Candidate, active, staged, deprecated and archived records. cargo test --test reuse rejects wrong results and stale undo | Check regressions and optimization |
-| L6 | partial | cargo test --test transfer covers prefix, typo and indexed lookup. Only exact typed actions execute | Compare routing policies |
-| L7 | partial | Shell 695015c evals/checks/C4.sh shortened 7 of 10 checked actions without a model | Require measured improvements in shared path |
-| L8 | open | Explicit corrections block selection until reverted | Replay policy comparison and consolidation |
-| I1 | partial | 031c9df pbrain --help and pbrain protocol list available operations | Add optimize and expand explanations |
-| I2 | partial | b301a29 bs --help and bs protocol expose versioned discovery. Host owner reports cancellation, denial, restart and session tests | Recheck final client |
-| I3 | partial | 031c9df native arm64 and x86_64 installations. tests/transfer.rs covers channel, digest, conflict and local evidence | Verify live transport |
-| I4 | partial | 695015c terminal prints action and zero tokens. Host owner tests terminal and graphical clients | Include review and undo |
-| V1 | checked | Initially failed on missing capabilities. python3 tests/transfer.py now verifies seven fresh results with Linux IPv4 and IPv6 sockets blocked after two deterministic provider calls. Provider removed before reuse. Opposite direction checks file byte length | Rerun final release |
-| V2 | partial | cargo test --test reuse and --test transfer cover denied, unrelated, ambiguous, symlink, changed request, bad digest and incorrect proof | Add optimization and interruption tests |
-| V3 | open | Live local shell tests and deterministic cross-client fixture are separate | Chronological matched trials |
-| V4 | partial | 695015c C1 zero calls on all ten third uses. C2 zero prompt growth with 1,000 unrelated actions and no changes in 15 pick prompts | Report costs and variability |
-| V5 | ongoing | 031c9df and 695015c pushed to master after local checks. Live B2, B3 and G1 excluded by owner to keep devices unchanged | Complete independent checks and reconcile remote heads |
+## Revisions
+
+- [Shared engine 177492b](https://github.com/ParkerrDev/pbrain/commit/177492b)
+  passed bin/check, 106 tests, release builds and tests/upgrade PREVIOUS_BINARY
+  on both machines. Subsequent changes cover tests and evidence. Python 3 is needed by the interrupted-writer test.
+  The Linux standalone Cargo package rebuilt the identical executable.
+  macOS installed SHA-256 `19df35024515fb740468f555946693b5dedd9d77293a4f42f247e58abab4faae`.
+  Linux installed SHA-256 `3062c59edfd1081104691a933ecc43e0c7315b26976b26917845be6b31f1a772`.
+- [pBrainCode 65dcf20](https://github.com/ParkerrDev/pBrainCode/commit/65dcf20)
+  includes the integration at 2dfd3f4. The owner installed application
+  source bc2d2fe on both desktops. The final Linux cutover tested this
+  build, SHA-256 `523b1e74627ef8a93dafd08ca176a1e8e35518cb1138d3002cd0d6ffab7aefd3`.
+  Local CI, Rune checks and paired LAN passed in the host checkout.
+  See [client evidence](https://github.com/ParkerrDev/pBrainCode/blob/65dcf20/docs/progress.md).
+- [pbrainshell 812daf4](https://github.com/ParkerrDev/pbrainshell/commit/812daf4)
+  installed on Linux with the engine pinned by full revision. SHA-256
+  `c99834bbc42d8dcd32463abc29837a8d7912ca5180e2fa87c0873558f1a61e3b`.
+  Shell 02022d1 was the baseline, 695015c the first shared release.
+  4fffbf0 fixed command precedence, 54ca219 honored recording switches
+  and b5ef850 recovered late terminal replies.
+
+See [shell checks](results/shell.md) and [evaluation](evaluation.md) for
+the reproduction commands and the scope of each measurement.
+
+## Coordination and ownership
+
+| ID | Status and reproduction | Evidence and next action |
+| --- | --- | --- |
+| C1 | Checked. Separate owners and v1 JSON lines. Run python3 tests/transfer.py and the host's bin/check-cross APP | Both pass on the installed CLIs. Recheck after changing either protocol. |
+| C2 | Checked. Shell 02022d1 cargo test passed 494. evals/accept.sh A4 A5 A7 measured gate p99 0.432 ms and idle 6.3 MiB | The original transfer test failed because installed clients lacked v1. Earlier shell commits and uncommitted work were preserved. |
+| C3 | Checked. docs/goal.md and this file live in the private master repo | Keep raw logs out of source control. Refresh rows after new runs. |
+| C4 | Checked. Existing repositories renamed in place. Run bin/test-upgrade PREVIOUS_BINARY in pbrainshell | Twice upgraded disposable data, preserved the old command path, action and session, then restored the previous program. The client also retained aliases and history. |
+| P1 | Checked for v1. bin/check and cargo test --test cli | Rust library and stdio CLI, read-only MCP, no inference service needed. The host owns provider dispatch and approval. |
+| P2 | Checked within device limits. Shell evals/accept.sh, tests/prompt.rs and tests/shell.rs | Terminal tests passed 24 consecutive runs at b5ef850. Final shell passed all 417 tests. Timing and live-device exclusions are recorded in the shell log. |
+| P3 | Host evidence. bin/test, guarded migration, bin/check-lan, bin/check-openair, bin/check-mac | Client owner verified migration, LAN, appearance and accounts. Live Elevate status and audit responded. python3 tests/host_boundary.py confirmed the installed client rejects unsupported modes and forwards cancellation to a disposable broker. No live privileged approval or cancellation was tested. |
+| P4 | Checked. Cargo.lock pins a published engine revision. Build archives independently | Engine owns actions, act, slots, plan, learn, memory, craft, soul, guard, health, trace and fuzzy matching. Shell keeps terminal record collection, model picks, review scheduling, GPU and Bend. |
+
+## Learning and integration
+
+| ID | Status and reproduction | Evidence and next action |
+| --- | --- | --- |
+| L1 | 177492b cargo test --test storage --test transfer --test workflows | Replaced root rejected in a live session, eight concurrent writers, terminated transaction, opt-outs, review, FTS5 search, conflict handling, pinning, archive and undo passed. Forgetting is reversible archival. |
+| L2 | cargo test --test composition and cargo test act | Backward-only dependencies, conditional outputs, bounded repeats, previews, checks and stopping on partial dispatch passed. Shell and MCP are trusted local host operations. Imported records cannot dispatch them. |
+| L3 | cargo test --test workflows and --test storage | Outcome accounting includes unavailable, rejected, failed, cancelled and unknown outcomes. Typed host usage is optional. No raw transcript, tool output or path in exported actions. |
+| L4 | cargo test --test workflows and the shell's C1, C3, C8 | Verified, varying slots in file reductions, totals and literal filters. Bounded sequence mining emits suggestions only. Existing local .act learning and skills remain available. General multi-tool program induction is outside the automatic path. |
+| L5 | cargo test --test workflows --test reuse | Incorrect proofs, duplicate input, old implementations and stale undo tested. Execution requires active evidence. Verify quarantines a stale version and undo restores the previous one. |
+| L6 | cargo test --test transfer --test workflows | Exact execution, FTS5 with BM25, prefix and lexical ranking and bounded typo fallback. Partial plans bind reviewed skills to current action revisions. Host cost order and available models are separate. No model dispatch. |
+| L7 | cargo test optimize, cargo test --test reduction, cargo run --release --example measure and host bin/check-knowledge APP | Counterexample rejected. Native optimization compared with reference on ten edge cases and nine paired trials. Both hosts retained revision 2 for a slower candidate. Shell C4 shortened 7/10 checked actions. Pure reductions discard unused counts, reuse duplicates and fold literals. Parallel won 6/9 on Linux, 9/9 on Mac. The library keeps it opt-in. No shell or MCP effects are reordered. |
+| L8 | evals/longitudinal.py and cargo test --test workflows | Deterministic, measured-cost and contextual bandit policies compared only in replay. Corrections, undo and age-based retirement are local. Pins survive cleanup. |
+| I1 | pbrain --help, pbrain protocol, host bin/check-knowledge APP | Stats, actions, skills, memory, learn, optimize, verify, history, explain, inspect, correct and undo tested. Undo only moves a record head. |
+| I2 | Shell b301a29 and host tests/brain.py | Host checked help-gated discovery, malformed streams, stale approvals, write denial, cancellation, restart, resume and usage. No retry after dispatch. |
+| I3 | c2df03b with client 3399fda, repeated on 177492b with bc2d2fe. bin/check-knowledge APP, --emit, --receive | Paired OpenAir transfer of a six-field definition passed in both directions. No credentials. Both devices rejected altered scope, digest and fields and required two verified local examples. Staged skill review, conflict, preference lookup and retirement passed. |
+| I4 | Host bin/check-agents APP --history and --desktop, bin/check-knowledge APP --clients | Client owner exercised multiple panes, denied writes, recovery, PTY and Rune. The shell shows the reused action and inspection command in a terminal. |
+
+## Acceptance
+
+| ID | Status and reproduction | Evidence and next action |
+| --- | --- | --- |
+| V1 | python3 tests/transfer.py --local and bin/check-cross APP | Server counted two requests using 127 tokens, then zero requests and zero tokens. Removed provider. Linux denied both IPv4 and IPv6 sockets. Nine verified uses after restart on new and changed files. Reverse direction used actual shell wc output. |
+| V2 | cargo test --test reuse --test transfer --test workflows --test storage and cargo test optimize | Wrong intent, unauthorized access, other project, missing file, changed file, symlink, correction, stale implementation, failed verification, wrong optimization and interrupted writes exercised. |
+| V3 | python3 evals/longitudinal.py | 240 chronological tasks per arm, 144 before holdout. See the evaluation for separate local and offline evidence. No frontier benchmark API configured. |
+| V4 | 695015c evals/accept.sh C1 C2 | All ten eligible requests used zero calls by their third use. 1,000 unrelated actions changed none of 15 pick prompts. Both initial agent prompts were 704 tokens. Full live trials verified 443 of 720, with 419 correct reuses and 277 fallback failures. See evaluation.md for explicit costs and tail latency. |
+| V5 | bin/check, cargo package --locked, bin/test-upgrade, evals/accept.sh, host bin/test, git ls-remote | B2, B3 and G1 excluded by the owner to leave live devices unchanged. The combined ledger has 47 passes. A8 solved 30/30 with a median 1,818 new tokens per verified success. See the shell log for versions, earlier misses and interrupted attempts. |
