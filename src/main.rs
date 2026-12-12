@@ -5,7 +5,8 @@ use serde_json::{Value, json};
 use std::io::{BufRead as _, Read as _, Write as _};
 
 const OPS: &[&str] = &[
-    "observe", "run", "explain", "history", "actions", "stats", "undo",
+    "observe", "run", "explain", "history", "actions", "stats", "undo", "learn", "memory",
+    "skills", "export", "import", "verify", "inspect", "forget", "correct",
 ];
 const HELP: &str = "pbrain  ·  project knowledge and verified actions
 
@@ -16,7 +17,12 @@ const HELP: &str = "pbrain  ·  project knowledge and verified actions
   pbrain explain REQUEST
   pbrain run REQUEST --consent
   pbrain actions | history | stats
-  pbrain undo REVISION --consent";
+  pbrain memory|skills [QUERY]
+  pbrain learn KIND NAME [PREVIOUS_REVISION] --consent < note.md
+  pbrain inspect REVISION
+  pbrain export NAME REVISION CHANNEL --consent
+  pbrain import CHANNEL --consent < bundle.json
+  pbrain verify|correct|forget|undo REVISION --consent";
 
 fn send(v: &Value) -> Result<()> {
     let mut out = std::io::stdout().lock();
@@ -36,7 +42,7 @@ fn rpc(engine: &mut Engine, req: &Value) -> Value {
 fn mcp(engine: &mut Engine, req: &Value) -> Option<Value> {
     let id = req.get("id")?;
     let error = |code: i32, message: &str| json!({"jsonrpc":"2.0","id":id,"error":{"code":code,"message":message}});
-    let tools = ["actions", "explain", "stats"];
+    let tools = ["actions", "explain", "stats", "memory", "skills"];
     let method = req.get("method").and_then(Value::as_str);
     let result = match method {
         Some("initialize") => json!({"protocolVersion":"2025-06-18","capabilities":{"tools":{}},
@@ -88,6 +94,13 @@ fn stream(engine: &mut Engine, is_mcp: bool) -> Result<()> {
     Ok(())
 }
 
+fn input() -> Result<String> {
+    let mut text = String::new();
+    std::io::stdin().take(65537).read_to_string(&mut text)?;
+    ensure!(text.len() <= 65536, "input too long");
+    Ok(text)
+}
+
 fn command(engine: &mut Engine, op: &str, mut args: Vec<String>) -> Result<()> {
     let consent = args.last().is_some_and(|s| s == "--consent");
     if consent {
@@ -99,7 +112,22 @@ fn command(engine: &mut Engine, op: &str, mut args: Vec<String>) -> Result<()> {
             v = json!({"version":1,"op":op,"consent":consent,"source":"cli","text":format!("count {kind} in {path}"),
                 "steps":[{"op":kind,"path":path}],"answer":answer});
         }
-        ("undo", [id]) => pbrain::util::put(&mut v, "revision", json!(id.parse::<i64>()?)),
+        ("learn", [kind, name, rest @ ..]) if rest.len() <= 1 => {
+            v = json!({"version":1,"op":op,"consent":consent,"kind":kind,"name":name,"content":input()?});
+            if let Some(id) = rest.first() {
+                pbrain::util::put(&mut v, "revision", json!(id.parse::<i64>()?));
+            }
+        }
+        ("export", [name, id, channel]) => {
+            v = json!({"version":1,"op":op,"consent":consent,"name":name,"revision":id.parse::<i64>()?,"channel":channel});
+        }
+        ("import", [channel]) => {
+            let obj: Value = serde_json::from_str(&input()?)?;
+            v = json!({"version":1,"op":op,"consent":consent,"channel":channel,"bundle":obj.get("bundle").unwrap_or(&obj)});
+        }
+        ("undo" | "verify" | "inspect" | "forget" | "correct", [id]) => {
+            pbrain::util::put(&mut v, "revision", json!(id.parse::<i64>()?));
+        }
         _ => {}
     }
     let data = engine.request(&v)?;

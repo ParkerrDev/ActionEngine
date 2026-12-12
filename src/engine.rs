@@ -80,20 +80,29 @@ impl Project<'_> {
             "INSERT OR REPLACE INTO heads VALUES(?,?,?)",
             params![self.scope, name, id],
         )?;
+        if let Some(content) = body.get("content").and_then(Value::as_str) {
+            db.execute(
+                "INSERT INTO knowledge(rowid,scope,name,body) VALUES(?,?,?,?)",
+                params![id, self.scope, name, content],
+            )?;
+        }
         Ok(id)
     }
 
     fn observe(&self, v: &Value) -> Result<Value> {
         let source = string(v, "source")?;
-        require(
-            source.len() <= 96 && !source.chars().any(char::is_control),
-            "invalid source",
-        )?;
+        require(crate::knowledge::key(source), "invalid source")?;
         let steps: Vec<Step> = serde_json::from_value(v.get("steps").cloned().unwrap_or_default())?;
         let step = procedure::verify(self.root, string(v, "text")?, &steps, string(v, "answer")?)?;
         let name = format!("count-{}", step.op.word());
         let evidence = blake3::hash(step.path.as_bytes()).to_hex().to_string();
         let previous = head(self.db, self.scope, &name)?;
+        require(
+            !previous
+                .as_ref()
+                .is_some_and(|r| matches!(r.status.as_str(), "deprecated" | "archived")),
+            "action retired, undo to learn again",
+        )?;
         let mut samples = previous
             .as_ref()
             .and_then(|r| r.body.get("samples"))
@@ -185,7 +194,7 @@ impl Project<'_> {
         let op = string(v, "op")?;
         if !matches!(
             op,
-            "actions" | "history" | "explain" | "stats" | "memory" | "skills" | "verify"
+            "actions" | "history" | "explain" | "stats" | "memory" | "skills" | "inspect"
         ) {
             require(
                 v.get("consent") == Some(&Value::Bool(true)),
@@ -193,6 +202,21 @@ impl Project<'_> {
             )?;
         }
         match op {
+            "memory"|"skills"=>self.search(v,op),
+            "inspect"=>{
+                let (name,r)=self.current(crate::knowledge::revision(v)?)?;
+                Ok(json!({"name":name,"revision":r.id,"status":r.status,"body":r.body}))
+            }
+            "forget"|"correct"=>{
+                let (name,r)=self.current(crate::knowledge::revision(v)?)?;
+                let status=if op=="forget"{"archived"}else{"deprecated"};
+                let id=self.publish(&name,status,&r.body,"user")?;
+                Ok(json!({"name":name,"status":status,"revision":id}))
+            }
+            "learn"=>{require(recording(),"learning disabled")?;self.note(v)}
+            "verify"=>self.review(v),
+            "import"=>{require(recording(),"learning disabled")?;self.import(v)}
+            "export"=>self.export(v),
             "observe"=>{require(recording(),"learning disabled")?; self.observe(v)}
             "run"|"explain"=>self.route(v,op=="run"),
             "history"|"actions"=>self.list(op),
