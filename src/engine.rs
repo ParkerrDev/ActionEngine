@@ -97,9 +97,9 @@ impl Project<'_> {
         let name = task.name();
         let previous = head(self.db, self.scope, &name)?;
         require(
-            !previous
-                .as_ref()
-                .is_some_and(|r| matches!(r.status.as_str(), "deprecated" | "archived")),
+            !previous.as_ref().is_some_and(|r| {
+                matches!(r.status.as_str(), "deprecated" | "archived" | "quarantined")
+            }),
             "action retired, undo to learn again",
         )?;
         let body = task.definition(previous.as_ref().map(|r| &r.body))?;
@@ -127,8 +127,8 @@ impl Project<'_> {
                 && r.body.get("op") == shape.pointer("/nodes/0/reduce"),
             "procedure mismatch",
         )?;
-        let enabled =
-            matches!(r.status.as_str(), "active" | "optimized") && synthesis::supported(&r.body);
+        let enabled = matches!(r.status.as_str(), "active" | "optimized")
+            && crate::lifecycle::valid(&name, &r)?;
         if !execute {
             return Ok(json!({"action":name,"status":r.status,"revision":r.id,
                 "reason":if enabled{"Exact typed match supported by distinct verified inputs."}else{"Inactive or missing distinct local evidence."},
@@ -204,7 +204,7 @@ impl Project<'_> {
         }
         if matches!(
             op,
-            "learn" | "import" | "observe" | "verify" | "optimize" | "feedback"
+            "learn" | "import" | "observe" | "verify" | "optimize" | "feedback" | "archive"
         ) {
             require(recording(), "recording disabled")?;
         }
@@ -227,6 +227,7 @@ impl Project<'_> {
             "stats" => self.stats(),
             "suggest" => self.suggest(v),
             "mine" => self.mine(),
+            "archive" => self.archive(v),
             "feedback" => {
                 require(
                     matches!(
@@ -284,6 +285,7 @@ impl Engine {
         if version == 0 {
             db.execute_batch(include_str!("schema.sql"))?;
         }
+        db.execute_batch(crate::usage::SCHEMA)?;
         Ok(Self { db, root, scope })
     }
 
@@ -292,9 +294,12 @@ impl Engine {
     pub fn request(&mut self, v: &Value) -> Result<Value> {
         require(v.get("version") == Some(&json!(1)), "expected protocol v1")?;
         require(crate::learn::on(), "learning disabled")?;
-        let tx = self
-            .db
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let mode = match string(v, "op")? {
+            "explain" | "suggest" | "actions" | "history" | "inspect" | "stats" | "mine"
+            | "memory" | "skills" | "export" => TransactionBehavior::Deferred,
+            _ => TransactionBehavior::Immediate,
+        };
+        let tx = self.db.transaction_with_behavior(mode)?;
         let start = Instant::now();
         let project = Project {
             db: &tx,

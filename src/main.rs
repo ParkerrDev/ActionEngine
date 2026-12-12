@@ -7,7 +7,7 @@ use std::io::{BufRead as _, Read as _, Write as _};
 const OPS: &[&str] = &[
     "observe", "run", "explain", "history", "actions", "stats", "undo", "learn", "memory",
     "skills", "export", "import", "verify", "inspect", "forget", "correct", "feedback", "optimize",
-    "suggest", "mine",
+    "suggest", "mine", "archive",
 ];
 const HELP: &str = "pbrain  ·  project knowledge and verified actions
 
@@ -18,6 +18,7 @@ const HELP: &str = "pbrain  ·  project knowledge and verified actions
   pbrain explain REQUEST
   pbrain suggest REQUEST
   pbrain mine
+  pbrain archive DAYS --consent
   pbrain run REQUEST --consent
   pbrain actions | history | stats
   pbrain memory|skills [QUERY]
@@ -111,6 +112,9 @@ fn command(engine: &mut Engine, op: &str, mut args: Vec<String>) -> Result<()> {
     }
     let mut v = json!({"version":1,"op":op,"consent":consent,"text":args.join(" ")});
     match (op, args.as_slice()) {
+        ("archive", [days]) => {
+            pbrain::util::put(&mut v, "days", json!(days.parse::<u16>()?));
+        }
         ("observe", [kind, path, answer]) => {
             v = json!({"version":1,"op":op,"consent":consent,"source":"cli","text":format!("count {kind} in {path}"),
                 "steps":[{"op":kind,"path":path}],"answer":answer});

@@ -101,3 +101,86 @@ fn sequence_mining_is_non_overlapping_and_advisory() -> Test {
     assert_eq!(plan.get("strategy"), Some(&json!("ask")));
     Ok(())
 }
+
+#[test]
+fn optional_counters_are_typed_and_cannot_create_a_verified_result() -> Test {
+    let tmp = tempfile::tempdir()?;
+    let mut e = Engine::open(&tmp.path().join("db"), tmp.path())?;
+    op(
+        &mut e,
+        json!({"op":"feedback","outcome":"failure","usage":{"input_tokens":40,"output_tokens":3,"latency_ms":75}}),
+    )?;
+    assert!(
+        op(
+            &mut e,
+            json!({"op":"feedback","outcome":"unknown","usage":{"text":"unused"}})
+        )
+        .is_err()
+    );
+    assert!(op(&mut e, json!({"op":"feedback","outcome":"ok"})).is_err());
+    let stats = op(&mut e, json!({"op":"stats"}))?;
+    assert_eq!(stats.get("successful"), Some(&json!(0)));
+    assert_eq!(stats.pointer("/host_usage/input_tokens"), Some(&json!(40)));
+    assert_eq!(stats.pointer("/host_usage/cost_micros"), Some(&Value::Null));
+    Ok(())
+}
+
+#[test]
+fn stale_implementation_is_quarantined_and_can_be_reverted() -> Test {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path();
+    let db = root.join("db");
+    let mut e = Engine::open(&db, root)?;
+    for path in ["a", "b"] {
+        fs::write(root.join(path), "row")?;
+        op(
+            &mut e,
+            json!({"op":"observe","source":"fixture","steps":[{"op":"lines","path":path}],
+            "text":format!("count lines in {path}"),"answer":"1"}),
+        )?;
+    }
+    let raw = rusqlite::Connection::open(&db)?;
+    raw.execute_batch(
+        "INSERT INTO revisions(scope,name,status,previous,body,source)
+        SELECT scope,name,'optimized',id,json_set(body,'$.implementation','obsolete'),'fixture'
+        FROM revisions WHERE id=2; UPDATE heads SET rev=3;",
+    )?;
+    let run = json!({"op":"run","text":"count lines in a"});
+    assert!(op(&mut e, run.clone()).is_err());
+    let verification = op(&mut e, json!({"op":"verify","revision":3}))?;
+    assert_eq!(verification.get("status"), Some(&json!("quarantined")));
+    op(&mut e, json!({"op":"undo","revision":4}))?;
+    op(&mut e, json!({"op":"undo","revision":3}))?;
+    assert_eq!(op(&mut e, run)?.get("text"), Some(&json!("1")));
+    Ok(())
+}
+
+#[test]
+fn maintenance_preserves_pins_and_can_be_undone() -> Test {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path();
+    let db = root.join("db");
+    let mut e = Engine::open(&db, root)?;
+    for (name, pin) in [("temporary", false), ("protected", true)] {
+        op(
+            &mut e,
+            json!({"op":"learn","kind":"fact","name":name,"content":name,"pinned":pin}),
+        )?;
+    }
+    rusqlite::Connection::open(&db)?.execute("UPDATE revisions SET created=1", [])?;
+    let report = op(&mut e, json!({"op":"archive","days":60}))?;
+    assert_eq!(
+        report.pointer("/archived/0/name"),
+        Some(&json!("fact/temporary"))
+    );
+    assert!(report.pointer("/archived/1").is_none());
+    op(&mut e, json!({"op":"undo","revision":3}))?;
+    assert_eq!(
+        op(&mut e, json!({"op":"memory"}))?
+            .get("memory")
+            .and_then(Value::as_array)
+            .map(Vec::len),
+        Some(2)
+    );
+    Ok(())
+}

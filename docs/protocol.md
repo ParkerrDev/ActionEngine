@@ -34,6 +34,7 @@ parent paths, binary content, more than 64 components or files over 8 MiB.
 | inspect | revision | Show the current record including staged content for local review. |
 | optimize | revision, consent | For a verified reduction, check ten edge cases and nine paired trials. Promote with seven wins and over ten percent lower median time. |
 | feedback | outcome, consent | Count failure, cancelled or unknown. Feedback cannot authorize a success. |
+| archive | days, consent | Archive up to 32 unpinned procedures and notes idle longer than the supplied number of days. Return individual undo revisions. |
 | correct, forget, undo | revision, consent | Deprecate, archive or restore the previous head. Require a current revision. |
 | export | name, revision, channel, consent | Return one eligible definition under bundle. |
 | import | bundle, channel, consent | Verify shape and digest, stage locally. Identical content is idempotent. Conflicts leave the existing revision unchanged. |
@@ -73,3 +74,10 @@ and inspect partial effects. Batch does not grant execution rights.
 For the shell, first look for literal `bs protocol` and `bs rpc` in
 `bs --help`. Older installations interpret unknown commands as model tasks.
 Never retry a turn through a second provider after dispatch.
+
+The optional usage field on observations and feedback contains numeric
+input_tokens, output_tokens and latency_ms, with optional cost_micros.
+Missing prices stay null. Totals are grouped by project. The engine never
+exports host usage. A stale implementation cannot run. Verify will quarantine
+a stale record. Undo the quarantine and the invalid revision to return to
+the previous definition, checking history at each step.

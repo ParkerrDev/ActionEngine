@@ -15,8 +15,7 @@ impl Project<'_> {
         let choices = skills
             .get("skills")
             .and_then(Value::as_array)
-            .map(Vec::as_slice)
-            .unwrap_or_default();
+            .map_or(&[] as &[Value], Vec::as_slice);
         let (strategy, why) = match choices {
             [..] if choices.len() > 1 => ("ask", "Several reviewed skills match. Choose one."),
             [_] => (

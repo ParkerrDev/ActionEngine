@@ -121,11 +121,7 @@ impl Project<'_> {
     pub(crate) fn review(&self, v: &Value) -> Result<Value> {
         let (name, r) = self.current(revision(v)?)?;
         if r.body.get("op").is_some() {
-            require(
-                r.status == "active" || r.status == "optimized",
-                "two distinct verified observations required",
-            )?;
-            return Ok(json!({"name":name,"status":r.status,"revision":r.id,"verified":true}));
+            return self.check_action(&name, &r);
         }
         require(r.status == "staged", "expected staged knowledge")?;
         let id = self.publish(&name, "active", &r.body, "review")?;

@@ -34,7 +34,7 @@ impl Project<'_> {
             "INSERT INTO runs(scope,rev,outcome,micros) VALUES(?,?,?,?)",
             params![self.scope, rev, outcome, elapsed],
         )?;
-        Ok(())
+        self.record_usage(v, op)
     }
 
     pub(crate) fn stats(&self) -> Result<Value> {
@@ -58,6 +58,8 @@ impl Project<'_> {
         let runs = count("ok")
             .saturating_add(count("unavailable"))
             .saturating_add(count("unmatched"));
-        Ok(json!({"successful":count("ok"),"runs":runs,"outcomes":out,"micros":micros}))
+        Ok(
+            json!({"successful":count("ok"),"runs":runs,"outcomes":out,"micros":micros,"host_usage":self.usage()?}),
+        )
     }
 }

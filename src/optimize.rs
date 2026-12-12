@@ -20,6 +20,11 @@ const FIXTURES: [&str; 10] = [
     "one\u{2003}two\n",
 ];
 
+pub(crate) fn conforms(body: &Value) -> Result<bool> {
+    let op: Count = serde_json::from_value(body.get("op").cloned().unwrap_or_default())?;
+    Ok(FIXTURES.iter().all(|text| op.apply(text) == op.check(text)))
+}
+
 fn timed(op: impl Fn(&str) -> usize, data: &str) -> u128 {
     let start = Instant::now();
     for _ in 0..32 {
@@ -75,7 +80,7 @@ impl Project<'_> {
     pub(crate) fn optimize(&self, v: &Value) -> Result<Value> {
         let (name, r) = self.current(revision(v)?)?;
         require(
-            r.status == "active" && crate::synthesis::supported(&r.body),
+            r.status == "active" && crate::lifecycle::valid(&name, &r)?,
             "expected active procedure",
         )?;
         require(
@@ -85,6 +90,7 @@ impl Project<'_> {
         let op: Count = serde_json::from_value(r.body.get("op").cloned().unwrap_or_default())?;
         let (before, after, promote) = compare(op, |s| op.apply(s))?;
         let mut body = r.body;
+        crate::util::put(&mut body, "implementation", json!(crate::lifecycle::NATIVE));
         let data =
             json!({"paired_trials":9,"reference_ns":before,"candidate_ns":after,"edge_cases":10});
         crate::util::put(&mut body, "measurement", data.clone());
