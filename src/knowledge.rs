@@ -101,7 +101,10 @@ impl Project<'_> {
                 .ok_or(Error::Invalid("expected dependency revision"))?;
             let (other, record) = self.current(id)?;
             require(
-                other != name && record.status == "active" && other.starts_with("count-"),
+                other != name
+                    && other.starts_with("count-")
+                    && matches!(record.status.as_str(), "active" | "optimized")
+                    && crate::lifecycle::valid(&other, &record)?,
                 "expected active action",
             )?;
             crate::util::put(&mut body, "dependency", dep.clone());

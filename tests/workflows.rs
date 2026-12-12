@@ -184,3 +184,65 @@ fn maintenance_preserves_pins_and_can_be_undone() -> Test {
     );
     Ok(())
 }
+
+#[test]
+fn host_cost_order_cannot_grant_a_model_or_automate_a_reviewed_skill() -> Test {
+    let dir = tempfile::tempdir()?;
+    let mut e = Engine::open(&dir.path().join("db"), dir.path())?;
+    let ask = |available: bool| {
+        json!({"op":"suggest","text":"review","small_model":true,
+        "agent":available,"model_order":["agent","small_model"]})
+    };
+    assert_eq!(
+        op(&mut e, ask(true))?.get("strategy"),
+        Some(&json!("agent"))
+    );
+    assert_eq!(
+        op(&mut e, ask(false))?.get("strategy"),
+        Some(&json!("small_model"))
+    );
+    assert!(
+        op(
+            &mut e,
+            json!({"op":"suggest","text":"review","model_order":["invalid"]})
+        )
+        .is_err()
+    );
+    let mut action = None;
+    for path in ["a", "b"] {
+        fs::write(dir.path().join(path), "hello")?;
+        let observation = op(
+            &mut e,
+            json!({"op":"observe","source":"test",
+            "text":format!("count words in {path}"),"steps":[{"op":"words","path":path}],"answer":"1"}),
+        )?;
+        action = observation.get("revision").cloned();
+    }
+    op(
+        &mut e,
+        json!({"op":"learn","kind":"skill","name":"review","content":"Count words, then review the change.","dependency":action}),
+    )?;
+    let plan = op(&mut e, ask(true))?;
+    assert_eq!(plan.get("strategy"), Some(&json!("partial_plan")));
+    assert_eq!(plan.get("revision"), action.as_ref());
+    assert_eq!(plan.get("requires_review"), Some(&json!(true)));
+    assert_eq!(plan.get("inference"), Some(&json!(0)));
+    assert_eq!(
+        op(&mut e, json!({"op":"stats"}))?.get("runs"),
+        Some(&json!(0))
+    );
+    let correction = op(&mut e, json!({"op":"correct","revision":action}))?;
+    assert_ne!(
+        op(&mut e, ask(true))?.get("strategy"),
+        Some(&json!("partial_plan"))
+    );
+    op(
+        &mut e,
+        json!({"op":"undo","revision":correction.get("revision")}),
+    )?;
+    assert_eq!(
+        op(&mut e, ask(true))?.get("strategy"),
+        Some(&json!("partial_plan"))
+    );
+    Ok(())
+}
