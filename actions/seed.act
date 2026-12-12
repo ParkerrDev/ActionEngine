@@ -1,0 +1,388 @@
+# The actions that ship with bs. One record an action: its name, then
+#   say    the ways it is asked for: (a|b) a choice, [x] optional, {slot}
+#   tag    names it can be asked for under, as in "/openair turn off my tv"
+#   need   programs it uses; without them the action does not exist here
+#   run    a shell line; slots arrive as variables ($percent)
+#   call   a tool of an MCP server; read prints what the tool answers
+#   set    a name, then a shell line: what it prints is a variable after it
+#   check  shell lines that succeed when it had its effect
+#   called a slot, then a shell line that prints what its value is properly
+#          called once the action worked (the title found, not the one typed)
+#   list   a slot, then a shell line that prints what there is for it: a
+#          value a line, or a value, a tab and its name. What is said for
+#          the slot is taken for the one it names, slips and all
+#   title  what it does, for a person to read before it runs
+#   undo   shell lines that take it back (a set step keeps what was there)
+# What bs learns and what you write go in ~/.local/share/brainshell/actions/*.act.
+
+tv-off
+  say turn off [my] tv | turn [my] tv off | [my] tv off
+  tag tv openair
+  need openair-kvm
+  run tv power off
+  check [ "$(tv power)" != on ]
+
+tv-on
+  say turn on [my] tv | turn [my] tv on | [my] tv on
+  tag tv openair
+  need openair-kvm
+  run tv power on
+  check [ "$(tv power)" = on ]
+
+tv-volume
+  say (turn|set|put) [my] tv volume to {percent} | [my] tv volume [to] {percent}
+  tag tv openair
+  need openair-kvm
+  run tv volume "$percent"
+  check [ "$(tv volume)" = "$percent" ]
+
+tv-volume-up
+  say turn up [my|the] tv [volume] | turn [my|the] tv [volume] up | (raise|increase) [my|the] tv volume | [my|the] tv volume up | (make|turn) [my|the] tv louder | [my|the] tv louder
+  tag tv openair
+  need openair-kvm
+  run tv volume up
+  check tv volume raised
+
+tv-volume-down
+  say turn down [my|the] tv [volume] | turn [my|the] tv [volume] down | (lower|decrease) [my|the] tv volume | [my|the] tv volume down | (make|turn) [my|the] tv quieter | [my|the] tv quieter
+  tag tv openair
+  need openair-kvm
+  run tv volume down
+  check tv volume lowered
+
+tv-brightness-down
+  say turn down [my] tv brightness | turn [my] tv brightness down | (lower|dim) [my] tv [brightness] | [my] tv brightness down
+  tag tv openair
+  need openair-kvm
+  run tv brightness down
+  check tv brightness lowered
+
+tv-brightness-up
+  say turn up [my] tv brightness | turn [my] tv brightness up | (raise|brighten) [my] tv [brightness] | [my] tv brightness up
+  tag tv openair
+  need openair-kvm
+  run tv brightness up
+  check tv brightness raised
+
+tv-play
+  say turn on {title} on [my|the] tv [using plex|with plex|on plex|in plex] | (put|play|watch|open|start) {title} on [my|the] tv [using plex|with plex|on plex|in plex] | put on {title} on [my|the] tv
+  tag tv openair
+  need openair-kvm openair-tv-remote jq curl
+  called title jq -er '.title' "${XDG_STATE_HOME:-$HOME/.local/state}/brainshell/tv-play.json"
+  title Play $title in Plex on the TV
+  run tv play "$title"
+  check tv playing "$title"
+  undo tv stop
+
+tv-pause
+  say pause [my|the] tv | pause [the] (show|movie|video|film) | pause [the] (show|movie|video|film) on [my|the] tv | [my|the] tv pause | pause (it|that|this)
+  tag tv openair
+  need openair-tv-remote
+  title Pause what plays on the TV
+  run tv pause
+  undo tv resume
+
+tv-resume
+  say (resume|unpause|continue) [my|the] tv | (resume|unpause|continue) [the] (show|movie|video|film) | (resume|unpause|continue) [the] (show|movie|video|film) on [my|the] tv | [my|the] tv (resume|unpause) | (resume|unpause) (it|that|this) | press play | press play on [my|the] tv
+  tag tv openair
+  need openair-tv-remote
+  title Go on with what was paused on the TV
+  run tv resume
+  undo tv pause
+
+tv-stop
+  say stop [what is] playing on [my|the] tv | stop [the] (show|movie|video|film) | stop [the] (show|movie|video|film) on [my|the] tv | stop plex | stop plex on [my|the] tv
+  tag tv openair
+  need openair-kvm
+  title Stop what Plex plays on the TV
+  run tv stop
+
+tv-screen-off
+  say stop (extending|casting|mirroring|streaming|sending|showing) [my] (desktop|screen|display) (to|on) [my|the] tv | stop (casting|extending|mirroring) | stop (casting|extending|mirroring) (to|on) [my|the] tv | stop [the] cast | stop [the] tv cast | (disconnect|remove) [my|the] tv as [my|a] [second] (screen|display|monitor)
+  tag tv openair screen
+  need openair-screen
+  title Stop using the TV as a screen of this desktop (the TV stays on)
+  run openair-screen tv hide
+  undo openair-screen tv show
+
+tv-screen-on
+  say (extend|cast|mirror|stream|send|show) [my] (desktop|screen|display) (to|on) [my|the] tv | use [my|the] tv as [my|a] [second] (screen|display|monitor)
+  tag tv openair screen
+  need openair-screen
+  title Use the TV as a screen of this desktop
+  run openair-screen tv show
+  undo openair-screen tv hide
+
+lights-rainbow
+  say (turn|make|set) [all] [my|the] lights [to] [a] [smooth] rainbow | [all] [my|the] lights [to] [a] [smooth] rainbow | [smooth] rainbow lights | (start|turn on) [the] [smooth] rainbow [effect] | (start|turn on) [the] [smooth] rainbow [effect] on [all] [my|the] lights | (make|let) [all] [my|the] lights cycle [through] [the] [colors|colours|rainbow]
+  tag lights home openair
+  need openair-home-api
+  title Fade all the lights through the rainbow together, smoothly
+  set lights openair-home-api '{"action":"state"}' | jq -c '[.devices[] | select(.available) | .id]'
+  run openair-home-api "$(jq -cn --argjson d "$lights" '{action:"sync_effect",enabled:true,devices:$d,source:"rainbow"}')" >/dev/null
+  check openair-home-api '{"action":"state"}' | jq -e '.sync_effect.running and .sync_effect.source == "rainbow"'
+  undo openair-home-api '{"action":"sync_effect","enabled":false}' >/dev/null
+
+lights-effect-off
+  say (stop|turn off|end) [the] [lights|light] (rainbow|effect|cycle|cycling|strobe|blinking|flashing) | stop [the] lights (cycling|blinking|flashing|strobing) | lights effect off
+  tag lights home openair
+  need openair-home-api
+  title Stop the effect that runs on the lights
+  run openair-home-api '{"action":"sync_effect","enabled":false}' >/dev/null
+
+light-color
+  say (turn|make|set) [the|my] {light} [light|lights|lamp|bulb] [to] {color} | [the|my] {light} [light|lights|lamp|bulb] [to] {color}
+  tag lights home openair
+  need openair-home-api
+  list light openair-home-api '{"action":"state"}' | jq -r '.devices[] | select(.available) | "\(.id)\t\(.name)"'
+  title Make the $light_name $color
+  run openair-home-api "$(jq -cn --arg id "$light" --argjson c "$color_rgb" '{action:"light",devices:[$id],power:true,rgb:$c}')" >/dev/null
+  check openair-home-api '{"action":"state"}' | jq -e --arg id "$light" --argjson c "$color_rgb" '.devices[] | select(.id == $id) | .rgb == $c'
+
+light-power
+  say (turn|switch) {state:onoff} [the|my] {light} [light|lights|lamp|bulb] | (turn|switch) [the|my] {light} [light|lights|lamp|bulb] {state:onoff}
+  tag lights home openair
+  need openair-home-api
+  list light openair-home-api '{"action":"state"}' | jq -r '.devices[] | select(.available) | "\(.id)\t\(.name)"'
+  title Turn the $light_name $state
+  run openair-home-api "$(jq -cn --arg id "$light" --arg s "$state" '{action:"light",devices:[$id],power:($s == "on")}')" >/dev/null
+
+lights-color
+  say turn [all] [my] lights {color} | (make|set) [all] [my] lights {color} | [all] [my] lights {color}
+  tag lights home openair
+  need openair-home-api
+  set lights openair-home-api '{"action":"state"}' | jq -c '[.devices[] | select(.available) | .id]'
+  call openair openair_home {"request":{"action":"light","devices":"#lights","power":true,"rgb":"#color_rgb"}}
+  check openair-home-api '{"action":"state"}' | jq -e --argjson c "$color_rgb" '[.devices[] | select(.available) | .rgb == $c] | length > 0 and all'
+
+lights-off
+  say turn off [all] [my] lights | turn [all] [my] lights off | [my] lights off
+  tag lights home openair
+  need openair-home-api
+  set lights openair-home-api '{"action":"state"}' | jq -c '[.devices[] | select(.available) | .id]'
+  call openair openair_home {"request":{"action":"light","devices":"#lights","power":false}}
+  check openair-home-api '{"action":"state"}' | jq -e '[.devices[] | select(.available) | .power | not] | length > 0 and all'
+
+lights-on
+  say turn on [all] [my] lights | turn [all] [my] lights on | [my] lights on
+  tag lights home openair
+  need openair-home-api
+  set lights openair-home-api '{"action":"state"}' | jq -c '[.devices[] | select(.available) | .id]'
+  call openair openair_home {"request":{"action":"light","devices":"#lights","power":true}}
+  check openair-home-api '{"action":"state"}' | jq -e '[.devices[] | select(.available) | .power] | length > 0 and all'
+
+bedtime-on
+  say turn [the] bedtime (mode|lockout) on | turn on [the] bedtime (mode|lockout) | bedtime mode [on] | (start|enter) bedtime [mode]
+  tag bedtime home openair
+  need openair-home-api
+  call openair openair_home {"request":{"action":"bedtime","mode":"enter"}}
+  check openair-home-api '{"action":"state"}' | jq -e '.bedtime.enabled'
+
+bedtime-off
+  say turn [the] bedtime (mode|lockout) off | turn off [the] bedtime (mode|lockout) | bedtime (mode|lockout) off | (stop|leave|exit|end) [the] bedtime [mode|lockout] | get me out of [the] bedtime [mode|lockout] | (turn off|stop|exit|end) [the] wind down [routine] [lockout] [screen]
+  tag bedtime home openair
+  need openair-home-api
+  call openair openair_home {"request":{"action":"bedtime","mode":"exit"}}
+  check openair-home-api '{"action":"state"}' | jq -e '.bedtime.enabled | not'
+
+christmas-on
+  say turn on christmas mode | turn christmas mode on | christmas mode [on]
+  need christmas-mode
+  run christmas-mode on
+  check christmas-mode status | jq -e '.on'
+
+christmas-off
+  say turn off christmas mode | turn christmas mode off | christmas mode off
+  need christmas-mode
+  run christmas-mode off
+  check christmas-mode status | jq -e '.on | not'
+
+open-app
+  say open {app} | (launch|start) {app}
+  run show app "$app"
+  check show has "$app_name"
+
+open-site
+  say open {site} in [my] browser | open {site} | go to {site}
+  run show url "$site"
+  check show has "$(sed -E 's#^https?://(www\.)?##; s#[./].*##' <<<"$site")"
+
+mac-open
+  say open {name:text} on [my] (mac|macbook)
+  tag mac openair
+  need ssh
+  run ssh -o BatchMode=yes -o ConnectTimeout=6 mac "open -a $(printf %q "$name")"
+  check ssh -o BatchMode=yes -o ConnectTimeout=6 mac "pgrep -qi $(printf %q "$name")"
+
+bluetooth
+  say turn bluetooth {state:onoff} | turn {state:onoff} bluetooth | bluetooth {state:onoff}
+  need bluetoothctl
+  run bluetoothctl power "$state" >/dev/null
+  check bluetoothctl show | grep -q "Powered: $([ "$state" = on ] && echo yes || echo no)"
+
+wifi
+  say turn wifi {state:onoff} | turn {state:onoff} wifi | wifi {state:onoff}
+  need nmcli
+  run nmcli radio wifi "$state"
+  check [ "$(nmcli radio wifi)" = "$([ "$state" = on ] && echo enabled || echo disabled)" ]
+
+bluetooth-connect
+  say connect [to] [my] {device:text}
+  need bluetoothctl
+  run bt connect "$device"
+  check bt connected "$device"
+
+mail-latest
+  say read [my] latest (emails|email|mail) [to me] | (read|check) [my] (emails|email|mail) | what are [my] latest emails
+  tag mail
+  need deputy
+  run mail-latest 5
+  check mail-latest 1 | grep -q .
+
+youtube-random
+  say turn on [a] random youtube video | (play|open|show) [a] random youtube video | put on [a] random youtube video | random youtube video
+  need yt-dlp
+  run random-youtube
+  check show has youtube
+
+install
+  say install {package:text}
+  need pacman
+  run install-package "$package"
+  check install-package --has "$package"
+
+due-today
+  say what assignments do i have due today | what is due today | (assignments|homework) due today
+  tag coursework
+  need coursework
+  run coursework due --days 1 --json | jq -r 'if (.groups | length) == 0 then "Nothing is due today." else (.groups[].items[] | "\(.course_short): \(.title), due \(.time)\(if .submitted then " (handed in)" else "" end)") end'
+
+pages-today
+  say how many pages have i read today | pages read today | how much have i read today
+  run jq -r --arg day "$(date +%F)" '"\(.[$day] // 0) pages today"' "${XDG_STATE_HOME:-$HOME/.local/state}/morning-gate/reading-history.json"
+
+tunes
+  say put on some tunes | (play|put on) [some] (music|tunes)
+  need mpv
+  run tunes on
+  check tunes playing
+
+tunes-off
+  say (stop|turn off) [the] (music|tunes)
+  need mpv
+  run tunes off
+  check ! tunes playing
+
+power-profile
+  say switch to {profile} power profile | (set|use) {profile} power profile | {profile} power (profile|mode)
+  need powerprofilesctl
+  run powerprofilesctl set "$profile"
+  check [ "$(powerprofilesctl get)" = "$profile" ]
+
+maps-miles
+  say how many miles is it from {from:text} to {to:text} according to google maps | how (far|many miles) is it from {from:text} to {to:text}
+  need deputy
+  run maps-miles "$from" "$to"
+
+today
+  say what day is it [today] | what [is] (the date|todays date) [today]
+  run date '+%A, %B %-d, %Y'
+
+weather-week
+  say what [is] the weather like this week | what [is] the weather [like] | hows the weather [this week] | weather [this week]
+  run weather
+
+sundown
+  say what time is (sun down|sundown|sunset) [today|tonight] | when is (sun down|sundown|sunset) [today|tonight] | (when|what time) does the sun (set|go down) [today|tonight]
+  run sundown set
+
+sunrise
+  say what time is sunrise [today|tomorrow] | when is sunrise [today|tomorrow] | (when|what time) does the sun (rise|come up) [today|tomorrow]
+  run sundown rise
+
+location
+  say what is [my] current location | what is [my] location | where am i
+  run where | awk -F'\t' '{ printf "%s (%.4f, %.4f)\n", $1, $2, $3 }'
+
+speedtest
+  say run [a] wifi speed test | run [a] speed test | (wifi|internet) speed test | how fast is [my] (wifi|internet)
+  need curl
+  run speedtest
+
+omarchy-theme
+  say (set|change|switch) [the|my] theme to {theme} | (use|apply) [the] {theme} theme | switch to [the] {theme} theme | theme {theme} | {theme} theme
+  tag desktop omarchy
+  need omarchy
+  list theme omarchy theme list
+  title Set the theme to $theme
+  set was omarchy theme current
+  run omarchy theme set "$theme"
+  check [ "$(omarchy theme current)" = "$theme" ]
+  undo omarchy theme set "$was"
+
+omarchy-bar-position
+  say (move|put|set) [the|my] bar [to|at|on] [the] {side:top|bottom|left|right} | [the|my] bar [to|at|on] [the] {side:top|bottom|left|right}
+  tag desktop omarchy
+  need omarchy
+  title Move the bar to the $side
+  set was omarchy bar position
+  run omarchy bar position $side
+  check [ "$(omarchy bar position)" = "$side" ]
+  undo omarchy bar position $was
+
+desk-bind-webapp
+  say {keys:keys} opens {site:text} | bind {keys:keys} to {site:text} | (make|have) {keys:keys} open {site:text}
+  tag desktop omarchy
+  need hyprctl
+  set combo desk keys $keys
+  set name desk name $site
+  set url desk site $site
+  title Bind $combo to $name
+  show o.bind("$combo", "$name", { webapp = "$url" })
+  run desk bind "$combo" "$name" "$url"
+  check desk bound "$combo"
+  undo desk unbind "$combo"
+
+desk-pointer-faster
+  say (increase|raise|turn up|speed up) [the|my] (mouse|pointer|cursor|trackpad|touchpad) [speed|sensitivity] by {percent} | make [the|my] (mouse|pointer|cursor|trackpad|touchpad) {percent} faster
+  tag desktop omarchy
+  need hyprctl
+  set was desk speed
+  set to desk speed after up $percent
+  title Pointer speed: $was to $to
+  show hl.config({ input = { sensitivity = $to } })
+  run desk speed set "$to"
+  check [ "$(desk speed)" = "$to" ]
+  undo desk speed set "$was"
+
+desk-pointer-slower
+  say (decrease|lower|reduce|turn down|slow down) [the|my] (mouse|pointer|cursor|trackpad|touchpad) [speed|sensitivity] by {percent} | make [the|my] (mouse|pointer|cursor|trackpad|touchpad) {percent} slower
+  tag desktop omarchy
+  need hyprctl
+  set was desk speed
+  set to desk speed after down $percent
+  title Pointer speed: $was to $to
+  show hl.config({ input = { sensitivity = $to } })
+  run desk speed set "$to"
+  check [ "$(desk speed)" = "$to" ]
+  undo desk speed set "$was"
+
+undo
+  say undo | undo (that|it)
+  need bs
+  title Take back the last thing done
+  run bs undo
+
+x-post
+  say {link:post} | (fetch|get|read|show) [me] [the|this] (post|tweet) [at|from] {link:post} | (fetch|get|read|show) [me] {link:post} | what does {link:post} say | what does [the|this] (post|tweet) [at] {link:post} say
+  tag x web
+  need curl jq
+  title Read the post at $link
+  run xpost "$link"
+
+x-post-video
+  say (download|save|get|fetch|extract|grab) [the] video (from|of|in|at) {link:post} | (download|save|get|extract) [the] video (from|of) [the|this] (post|tweet) [at] {link:post} | video {link:post}
+  tag x web
+  need curl jq
+  title Save the video of the post at $link
+  run xpost video "$link"

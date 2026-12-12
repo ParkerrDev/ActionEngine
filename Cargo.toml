@@ -1,0 +1,74 @@
+[package]
+name = "pbrain"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Verify and reuse procedures across agents and shells"
+
+[dependencies]
+anyhow = "1"
+thiserror = "2"
+regex = { version = "1", default-features = false, features = ["std", "unicode-perl"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = "0.41.1"
+blake3 = "1"
+rustix = { version = "1", features = ["fs"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+overflow-checks = true
+
+[lints.rust]
+# Rule 9: memory safety is suspended only with justification. `forbid` blocks
+# all `unsafe` in the crate. If you genuinely need it (FFI, hardware, a proven
+# optimization), change this to "deny", isolate the unsafe in one reviewed
+# module, and require a `// SAFETY:` comment on every block (see clippy below).
+unsafe_code = "forbid"
+
+# Rule 1: keep control flow clean; dead code is an error.
+unreachable_code = "deny"
+unreachable_patterns = "deny"
+
+# Rules 6 & 7: surface unused bindings and unused results.
+unused = { level = "deny", priority = -1 }
+
+[lints.clippy]
+# Baseline: keep clippy's defaults at their natural levels and ADD the pedantic
+# group as warnings. (Do NOT add `restriction` as a group; cherry-pick below.)
+pedantic = { level = "warn", priority = -1 }
+
+# Rule 7: never panic on errors; propagate them with `?` and `Result`.
+unwrap_used = "deny"        # `.unwrap()` is a silent abort-on-error, so it is banned
+panic = "deny"              # explicit `panic!`
+todo = "deny"               # `todo!()` must not ship
+unimplemented = "deny"      # `unimplemented!()` must not ship
+expect_used = "warn"        # `.expect("…")` is the JUSTIFIED form; message must say why it can't fail
+unreachable = "warn"        # `unreachable!()`: justify each one
+
+# Rule 2 / Rule 5: no operations that panic at runtime on bad data.
+indexing_slicing = "deny"            # `v[i]` can panic; use `.get(i)`
+arithmetic_side_effects = "warn"     # `+ - *` can overflow/wrap; prefer checked/saturating/wrapping (promote to "deny" for numeric-critical code)
+
+# Rule 3: don't defeat automatic cleanup or leak resources.
+mem_forget = "deny"
+
+# Rule 9: every `unsafe` block must carry a `// SAFETY:` comment, and prefer
+# fallible conversions over silently-truncating `as` casts.
+undocumented_unsafe_blocks = "warn"
+
+# "No silent exceptions": prefer `#[expect(.., reason = "…")]` over bare
+# `#[allow(..)]`, and require a reason when you do allow.
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+
+# Hygiene: leftover debugging must not ship.
+dbg_macro = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
