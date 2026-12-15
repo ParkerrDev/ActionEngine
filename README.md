@@ -1,7 +1,10 @@
 # pbrain
 
-Learn a small procedure from checked examples and reuse it in another client.
-A match reads the current file. It never replays a saved answer.
+Show pbrain a two-line file and a one-line file. After it verifies both examples, ask how many lines are in a third file. It reads that file and returns `3`.
+
+![Local CLI replay showing two verified observations and a count of three for c.txt](docs/demo.webp)
+
+[Run this example](#try-it-in-a-new-directory) to see the procedure move from candidate to active.
 
 ## Install
 
