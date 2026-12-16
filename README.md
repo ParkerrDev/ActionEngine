@@ -1,12 +1,11 @@
 # pbrain
 
-Show pbrain a two-line file and a one-line file. After it verifies both examples, ask how many lines are in a third file. It reads that file and returns `3`.
+Teach a program by showing it examples of the input and output you want.
 
-![Local CLI replay showing two verified observations and a count of three for c.txt](docs/demo.webp)
+[Try the line-counting example](#try-it-in-a-new-directory)
 
-[Run this example](#try-it-in-a-new-directory) to see the procedure move from candidate to active.
-
-## Install
+<details>
+<summary><a name="install"></a><b>Install</b></summary>
 
 Use Rust 1.99, Python 3 for tests, pkg-config and SQLite with FTS5.
 On macOS use Homebrew SQLite if the system library lacks FTS5.
@@ -21,7 +20,10 @@ The binary lives in `~/.local/bin` or `$XDG_BIN_HOME`. Run `bin/install rollback
 to restore the previous binary. No model, account, daemon or GPU is needed.
 The shell embeds the same library. pBrainCode discovers the installed CLI.
 
-## Try it in a new directory
+</details>
+
+<details>
+<summary><a name="try-it-in-a-new-directory"></a><b>Try it in a new directory</b></summary>
 
 ```sh
 printf 'oak\nash\n' > a.txt
@@ -46,7 +48,10 @@ To stop selection use `pbrain correct ID --consent`. Use the returned revision
 with `pbrain undo ID --consent` to restore the earlier definition. Undo only
 moves the project record. It cannot reverse an external change.
 
-## Keep project knowledge
+</details>
+
+<details>
+<summary><a name="keep-project-knowledge"></a><b>Keep project knowledge</b></summary>
 
 ```sh
 printf 'Run the release checks before tagging.\n' | pbrain learn skill release --consent
@@ -70,3 +75,5 @@ backstop and cannot recognize every sensitive fact.
 
 Read the [protocol](docs/protocol.md) for integration and the
 [verification log](docs/progress.md) for tested scope and open checks.
+
+</details>
