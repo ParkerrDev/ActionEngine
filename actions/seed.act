@@ -65,11 +65,11 @@ tv-brightness-up
   check tv brightness raised
 
 tv-play
-  say turn on {title} on [my|the] tv [using plex|with plex|on plex|in plex] | (put|play|watch|open|start) {title} on [my|the] tv [using plex|with plex|on plex|in plex] | put on {title} on [my|the] tv
+  say turn on {title} on [my|the] tv [using plex|with plex|on plex|in plex] | (put|play|watch|open|start) {title} on [my|the] tv [using plex|with plex|on plex|in plex] | put on {title} on [my|the] tv | (play|watch|put on|start|stream) {title} [on|from|in] (hbo|hbo max|netflix|hulu|disney plus|prime video|apple tv|peacock|paramount plus|crunchyroll)
   tag tv openair
   need openair-kvm openair-tv-remote jq curl
   called title jq -er '.title' "${XDG_STATE_HOME:-$HOME/.local/state}/brainshell/tv-play.json"
-  title Play $title in Plex on the TV
+  title Play $title on the TV, from Plex or else a streaming site
   run tv play "$title"
   check tv playing "$title"
   undo tv stop

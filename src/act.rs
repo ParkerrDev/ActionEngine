@@ -979,6 +979,33 @@ light-color
     }
 
     #[test]
+    fn a_title_said_with_its_service_goes_to_the_tv() {
+        let (store, problems) = Store::parse(SEED);
+        assert_eq!(problems, Vec::<String>::new());
+        let sure = |request: &str| match find(&store, &Fake, request, None) {
+            Found::Sure(plan) => Some(line(&plan)),
+            _ => None,
+        };
+        let play = |title: &str| Some(format!("tv-play\ttitle={title}"));
+        assert_eq!(sure("play silicon valley hbo"), play("silicon valley"));
+        assert_eq!(
+            sure("watch silicon valley on hbo max"),
+            play("silicon valley")
+        );
+        assert_eq!(sure("put on the bear from hulu"), play("the bear"));
+        assert_eq!(
+            sure("play stranger things netflix"),
+            play("stranger things")
+        );
+        assert_eq!(
+            sure("put the sixth sense on my tv"),
+            play("the sixth sense")
+        );
+        // A name that only ends like a service keeps its words.
+        assert_ne!(sure("play mad max"), play("mad"));
+    }
+
+    #[test]
     fn a_slip_of_the_fingers_or_a_small_word_more_is_still_the_action() {
         let play = |title: &str| Some(format!("tv-play\ttitle={title}"));
         // The action's own words misspelled; the title stays as typed,
