@@ -1,7 +1,7 @@
 //! Finding the action a request means, and doing it.
 //!
 //! The store is the seed that ships with bs, then every `*.act` file in
-//! `~/.local/share/brainshell/actions` (what bs learned, what the user wrote); a
+//! `~/.local/share/actionshell/actions` (what bs learned, what the user wrote); a
 //! later action of the same name replaces an earlier one. None of it is
 //! ever sent to the model unasked.
 
@@ -65,13 +65,13 @@ pub struct Ran {
 /// Where the user's and the learned actions are kept.
 #[must_use]
 pub fn dir() -> PathBuf {
-    xdg("XDG_DATA_HOME", ".local/share").join("brainshell/actions")
+    xdg("XDG_DATA_HOME", ".local/share").join("actionshell/actions")
 }
 
 /// Where the programs the seed actions use are kept.
 #[must_use]
 pub fn bin() -> PathBuf {
-    xdg("XDG_DATA_HOME", ".local/share").join("brainshell/bin")
+    xdg("XDG_DATA_HOME", ".local/share").join("actionshell/bin")
 }
 
 /// Whether bs runs without its actions and their programs.

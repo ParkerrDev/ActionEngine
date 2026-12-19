@@ -1,10 +1,10 @@
-use pbrain::engine::Engine;
+use actionshellengine::engine::Engine;
 use serde_json::{Value, json};
 use std::fs;
 type Test = Result<(), Box<dyn std::error::Error>>;
-fn req(e: &mut Engine, mut body: Value) -> pbrain::engine::Result<Value> {
-    pbrain::util::put(&mut body, "version", json!(1));
-    pbrain::util::put(&mut body, "consent", json!(true));
+fn req(e: &mut Engine, mut body: Value) -> actionshellengine::engine::Result<Value> {
+    actionshellengine::util::put(&mut body, "version", json!(1));
+    actionshellengine::util::put(&mut body, "consent", json!(true));
     e.request(&body)
 }
 
@@ -25,10 +25,10 @@ fn imports_require_local_evidence_and_keep_conflicts() -> Test {
     )?;
     let import = json!({"op":"import","channel":"openair","bundle":exported.get("bundle")});
     let mut bad = import.clone();
-    pbrain::util::put(&mut bad, "channel", json!("unrelated"));
+    actionshellengine::util::put(&mut bad, "channel", json!("unrelated"));
     assert!(req(&mut b, bad).is_err());
     let mut bad = import.clone();
-    pbrain::util::put(
+    actionshellengine::util::put(
         bad.get_mut("bundle").ok_or("no bundle")?,
         "content",
         json!("words"),
@@ -78,7 +78,7 @@ fn markdown_review_retrieval_and_retirement() -> Test {
     );
     let mut edit = learn("Sign the package.");
     assert!(req(&mut a, edit.clone()).is_err());
-    pbrain::util::put(&mut edit, "revision", json!(1));
+    actionshellengine::util::put(&mut edit, "revision", json!(1));
     req(&mut a, edit)?;
     assert!(req(&mut b, import(req(&mut a, export(2))?)).is_err());
     req(&mut b, json!({"op":"forget","revision":2}))?;

@@ -1,6 +1,6 @@
 # Learning and replay measurements
 
-Run these checks from the pbrain checkout with the three commands on PATH.
+Run these checks from the actionshellengine checkout with the three commands on PATH.
 Only the two commands with the local flag need inference. They use the
 OpenAI-compatible server on 127.0.0.1 port 8082. Keep other requests off
 that endpoint. The live and offline trials use only synthetic data.
@@ -14,12 +14,12 @@ python3 evals/longitudinal.py --local --trials 3 > local.jsonl
 python3 evals/report.py offline.jsonl local.jsonl
 ```
 
-The transfer test starts in an empty project. A non-shell pBrainCode
+The transfer test starts in an empty project. A non-shell BooCode
 provider solves two requests and the client verifies them from disk.
 The driver removes the provider program, denies IPv4 and IPv6 socket
 creation using the Linux user service manager and starts a new process
 for each request. On two versions of a randomly named file, the shell
-handles three phrasings and pBrainCode runs a fourth. Two real shell
+handles three phrasings and BooCode runs a fourth. Two real shell
 byte counts teach the reverse action. The ninth result is checked against
 the current file size. The driver checks the call log and nine successful
 engine runs. A missing network sandbox is a test failure.
@@ -146,7 +146,7 @@ might have produced. No adaptive routing policy was promoted.
 
 ## Installed cutover
 
-With pbrain 177492b and pbrainshell 812daf4, the installed clients trained
+With actionshellengine 177492b and actionshell 812daf4, the installed clients trained
 using a real non-shell provider. Strata's global counters increased by
 two requests, 123 prompt tokens and four output tokens. After provider
 removal they increased by zero requests, zero prompt tokens and zero

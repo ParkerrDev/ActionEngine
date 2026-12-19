@@ -1,10 +1,17 @@
 [package]
-name = "pbrain"
+name = "actionshellengine"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-repository = "https://github.com/ParkerrDev/pbrain"
+repository = "https://github.com/ParkerrDev/ActionShellEngine"
 description = "Verify and reuse procedures across agents and shells"
+
+[lib]
+name = "actionshellengine"
+
+[[bin]]
+name = "actionshellengine"
+path = "src/main.rs"
 
 [dependencies]
 anyhow = "1"

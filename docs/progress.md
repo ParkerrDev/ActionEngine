@@ -8,19 +8,19 @@ Performance trials use a separate local model endpoint.
 
 ## Revisions
 
-- [Shared engine 177492b](https://github.com/ParkerrDev/pbrain/commit/177492b)
+- [Shared engine 177492b](https://github.com/ParkerrDev/ActionShellEngine/commit/177492b)
   passed bin/check, 106 tests, release builds and tests/upgrade PREVIOUS_BINARY
   on both machines. Subsequent changes cover tests and evidence. Python 3 is needed by the interrupted-writer test.
   The Linux standalone Cargo package rebuilt the identical executable.
   macOS installed SHA-256 `19df35024515fb740468f555946693b5dedd9d77293a4f42f247e58abab4faae`.
   Linux installed SHA-256 `3062c59edfd1081104691a933ecc43e0c7315b26976b26917845be6b31f1a772`.
-- [pBrainCode 65dcf20](https://github.com/ParkerrDev/pBrainCode/commit/65dcf20)
+- [BooCode 65dcf20](https://github.com/ParkerrDev/BooCode/commit/65dcf20)
   includes the integration at 2dfd3f4. The owner installed application
   source bc2d2fe on both desktops. The final Linux cutover tested this
   build, SHA-256 `523b1e74627ef8a93dafd08ca176a1e8e35518cb1138d3002cd0d6ffab7aefd3`.
   Local CI, Rune checks and paired LAN passed in the host checkout.
-  See [client evidence](https://github.com/ParkerrDev/pBrainCode/blob/65dcf20/docs/progress.md).
-- [pbrainshell 812daf4](https://github.com/ParkerrDev/pbrainshell/commit/812daf4)
+  See [client evidence](https://github.com/ParkerrDev/BooCode/blob/65dcf20/docs/progress.md).
+- [actionshell 812daf4](https://github.com/ParkerrDev/ActionShell/commit/812daf4)
   installed on Linux with the engine pinned by full revision. SHA-256
   `c99834bbc42d8dcd32463abc29837a8d7912ca5180e2fa87c0873558f1a61e3b`.
   Shell 02022d1 was the baseline, 695015c the first shared release.
@@ -37,7 +37,7 @@ the reproduction commands and the scope of each measurement.
 | C1 | Checked. Separate owners and v1 JSON lines. Run python3 tests/transfer.py and the host's bin/check-cross APP | Both pass on the installed CLIs. Recheck after changing either protocol. |
 | C2 | Checked. Shell 02022d1 cargo test passed 494. evals/accept.sh A4 A5 A7 measured gate p99 0.432 ms and idle 6.3 MiB | The original transfer test failed because installed clients lacked v1. Earlier shell commits and uncommitted work were preserved. |
 | C3 | Checked. docs/goal.md and this file live in the private master repo | Keep raw logs out of source control. Refresh rows after new runs. |
-| C4 | Checked. Existing repositories renamed in place. Run bin/test-upgrade PREVIOUS_BINARY in pbrainshell | Twice upgraded disposable data, preserved the old command path, action and session, then restored the previous program. The client also retained aliases and history. |
+| C4 | Checked. Existing repositories renamed in place. Run bin/test-upgrade PREVIOUS_BINARY in actionshell | Twice upgraded disposable data, preserved the old command path, action and session, then restored the previous program. The client also retained aliases and history. |
 | P1 | Checked for v1. bin/check and cargo test --test cli | Rust library and stdio CLI, read-only MCP, no inference service needed. The host owns provider dispatch and approval. |
 | P2 | Checked within device limits. Shell evals/accept.sh, tests/prompt.rs and tests/shell.rs | Terminal tests passed 24 consecutive runs at b5ef850. Final shell passed all 417 tests. Timing and live-device exclusions are recorded in the shell log. |
 | P3 | Host evidence. bin/test, guarded migration, bin/check-lan, bin/check-openair, bin/check-mac | Client owner verified migration, LAN, appearance and accounts. Live Elevate status and audit responded. python3 tests/host_boundary.py confirmed the installed client rejects unsupported modes and forwards cancellation to a disposable broker. No live privileged approval or cancellation was tested. |
@@ -55,7 +55,7 @@ the reproduction commands and the scope of each measurement.
 | L6 | cargo test --test transfer --test workflows | Exact execution, FTS5 with BM25, prefix and lexical ranking and bounded typo fallback. Partial plans bind reviewed skills to current action revisions. Host cost order and available models are separate. No model dispatch. |
 | L7 | cargo test optimize, cargo test --test reduction, cargo run --release --example measure and host bin/check-knowledge APP | Counterexample rejected. Native optimization compared with reference on ten edge cases and nine paired trials. Both hosts retained revision 2 for a slower candidate. Shell C4 shortened 7/10 checked actions. Pure reductions discard unused counts, reuse duplicates and fold literals. Parallel won 6/9 on Linux, 9/9 on Mac. The library keeps it opt-in. No shell or MCP effects are reordered. |
 | L8 | evals/longitudinal.py and cargo test --test workflows | Deterministic, measured-cost and contextual bandit policies compared only in replay. Corrections, undo and age-based retirement are local. Pins survive cleanup. |
-| I1 | pbrain --help, pbrain protocol, host bin/check-knowledge APP | Stats, actions, skills, memory, learn, optimize, verify, history, explain, inspect, correct and undo tested. Undo only moves a record head. |
+| I1 | actionshellengine --help, actionshellengine protocol, host bin/check-knowledge APP | Stats, actions, skills, memory, learn, optimize, verify, history, explain, inspect, correct and undo tested. Undo only moves a record head. |
 | I2 | Shell b301a29 and host tests/brain.py | Host checked help-gated discovery, malformed streams, stale approvals, write denial, cancellation, restart, resume and usage. No retry after dispatch. |
 | I3 | c2df03b with client 3399fda, repeated on 177492b with bc2d2fe. bin/check-knowledge APP, --emit, --receive | Paired OpenAir transfer of a six-field definition passed in both directions. No credentials. Both devices rejected altered scope, digest and fields and required two verified local examples. Staged skill review, conflict, preference lookup and retirement passed. |
 | I4 | Host bin/check-agents APP --history and --desktop, bin/check-knowledge APP --clients | Client owner exercised multiple panes, denied writes, recovery, PTY and Rune. The shell shows the reused action and inspection command in a terminal. |

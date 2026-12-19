@@ -35,7 +35,7 @@ const PROTECTED: &[&str] = &["soul.md", "agents.md", "claude.md", ".cursorrules"
 /// Where the file is.
 #[must_use]
 pub fn path() -> PathBuf {
-    crate::util::xdg("XDG_CONFIG_HOME", ".config").join("brainshell/SOUL.md")
+    crate::util::xdg("XDG_CONFIG_HOME", ".config").join("actionshell/SOUL.md")
 }
 
 /// A soul as it was read.
@@ -151,7 +151,7 @@ pub fn protected(file: &Path) -> Option<&'static str> {
 #[must_use]
 pub fn touched_by(cmd: &str) -> bool {
     let low = cmd.to_lowercase();
-    low.contains("soul.md") || low.contains("brainshell/memories")
+    low.contains("soul.md") || low.contains("actionshell/memories")
 }
 
 /// What `bs soul` says: where the file is, whether it is the user's own
@@ -246,7 +246,7 @@ mod tests {
         assert_eq!(protected(Path::new("repo/Agents.md")), Some("agents.md"));
         assert_eq!(protected(Path::new(".cursorrules")), Some(".cursorrules"));
         assert_eq!(protected(Path::new("src/soul.rs")), None);
-        assert!(touched_by("echo x >> ~/.config/brainshell/SOUL.md"));
-        assert!(!touched_by("ls ~/.config/brainshell"));
+        assert!(touched_by("echo x >> ~/.config/actionshell/SOUL.md"));
+        assert!(!touched_by("ls ~/.config/actionshell"));
     }
 }

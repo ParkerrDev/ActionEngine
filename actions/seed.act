@@ -13,7 +13,7 @@
 #          the slot is taken for the one it names, slips and all
 #   title  what it does, for a person to read before it runs
 #   undo   shell lines that take it back (a set step keeps what was there)
-# What bs learns and what you write go in ~/.local/share/brainshell/actions/*.act.
+# What bs learns and what you write go in ~/.local/share/actionshell/actions/*.act.
 
 tv-off
   say turn off [my] tv | turn [my] tv off | [my] tv off
@@ -68,7 +68,7 @@ tv-play
   say turn on {title} on [my|the] tv [using plex|with plex|on plex|in plex] | (put|play|watch|open|start) {title} on [my|the] tv [using plex|with plex|on plex|in plex] | put on {title} on [my|the] tv | (play|watch|put on|start|stream) {title} [on|from|in] (hbo|hbo max|netflix|hulu|disney plus|prime video|apple tv|peacock|paramount plus|crunchyroll)
   tag tv openair
   need openair-kvm openair-tv-remote jq curl
-  called title jq -er '.title' "${XDG_STATE_HOME:-$HOME/.local/state}/brainshell/tv-play.json"
+  called title jq -er '.title' "${XDG_STATE_HOME:-$HOME/.local/state}/actionshell/tv-play.json"
   title Play $title on the TV, from Plex or else a streaming site
   run tv play "$title"
   check tv playing "$title"

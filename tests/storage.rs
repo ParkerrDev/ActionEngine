@@ -1,4 +1,4 @@
-use pbrain::engine::Engine;
+use actionshellengine::engine::Engine;
 use serde_json::json;
 use std::io::Write as _;
 use std::process::{Command, Stdio};
@@ -10,8 +10,8 @@ fn independent_processes_update_distinct_heads() -> Test {
     let root = tmp.path();
     let mut workers = Vec::new();
     for i in 0..8 {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_pbrain"))
-            .env("PBRAIN_HOME", root)
+        let mut child = Command::new(env!("CARGO_BIN_EXE_actionshellengine"))
+            .env("ACTIONSHELLENGINE_HOME", root)
             .current_dir(root)
             .args(["learn", "fact", &format!("fact{i}"), "--consent"])
             .stdin(Stdio::piped())
@@ -61,11 +61,16 @@ fn interrupted_writer_never_moves_the_head() -> Test {
 #[test]
 fn learning_and_recording_opt_out() -> Test {
     let tmp = tempfile::tempdir()?;
-    for flag in ["PBRAIN_RECORD", "BS_RECORD", "PBRAIN_LEARN", "BS_LEARN"] {
+    for flag in [
+        "ACTIONSHELLENGINE_RECORD",
+        "BS_RECORD",
+        "ACTIONSHELLENGINE_LEARN",
+        "BS_LEARN",
+    ] {
         for setting in ["off", "0", "FaLsE", "no"] {
-            let mut child = Command::new(env!("CARGO_BIN_EXE_pbrain"))
+            let mut child = Command::new(env!("CARGO_BIN_EXE_actionshellengine"))
                 .current_dir(tmp.path())
-                .env("PBRAIN_HOME", tmp.path())
+                .env("ACTIONSHELLENGINE_HOME", tmp.path())
                 .env(flag, setting)
                 .args(["learn", "fact", "test", "--consent"])
                 .stdin(Stdio::piped())

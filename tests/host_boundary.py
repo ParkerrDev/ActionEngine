@@ -8,9 +8,9 @@ import tempfile
 
 
 def check(root):
-    app = shutil.which("pbraincode")
+    app = shutil.which("boocode")
     if not app:
-        raise SystemExit("pbraincode is required")
+        raise SystemExit("boocode is required")
     for name in ("bash", "dirname"):
         (root / name).symlink_to(Path(shutil.which(name)).resolve(strict=True))
     # This stand-in does not parse or execute a request. Its process ID proves

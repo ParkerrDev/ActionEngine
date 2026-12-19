@@ -3,20 +3,20 @@ set -eu
 cd "$(dirname "$0")/.."
 bin=${XDG_BIN_HOME:-$HOME/.local/bin}
 mkdir -p "$bin"
-tmp=$(mktemp "$bin/.pbrain.XXXXXXXX")
+tmp=$(mktemp "$bin/.actionshellengine.XXXXXXXX")
 trap 'rm -f "$tmp"' EXIT
 case ${1:-install} in
 install)
   cargo build --locked --release
-  install -m755 target/release/pbrain "$tmp"
+  install -m755 target/release/actionshellengine "$tmp"
   "$tmp" protocol >/dev/null
-  if [ -f "$bin/pbrain" ] && ! cmp -s "$bin/pbrain" "$tmp"; then
-    install -m755 "$bin/pbrain" "$tmp.backup"
-    mv -f "$tmp.backup" "$bin/.pbrain.previous"
+  if [ -f "$bin/actionshellengine" ] && ! cmp -s "$bin/actionshellengine" "$tmp"; then
+    install -m755 "$bin/actionshellengine" "$tmp.backup"
+    mv -f "$tmp.backup" "$bin/.actionshellengine.previous"
   fi ;;
 rollback)
-  install -m755 "$bin/.pbrain.previous" "$tmp"
+  install -m755 "$bin/.actionshellengine.previous" "$tmp"
   "$tmp" protocol >/dev/null ;;
 *) exit 2 ;;
 esac
-mv -f "$tmp" "$bin/pbrain"
+mv -f "$tmp" "$bin/actionshellengine"

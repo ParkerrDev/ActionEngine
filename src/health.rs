@@ -43,7 +43,7 @@ impl Health {
 const MOST: usize = 2000;
 
 fn file() -> PathBuf {
-    crate::util::xdg("XDG_STATE_HOME", ".local/state").join("brainshell/health.tsv")
+    crate::util::xdg("XDG_STATE_HOME", ".local/state").join("actionshell/health.tsv")
 }
 
 /// A record's text as a short mark (FNV-1a): a record that was edited is

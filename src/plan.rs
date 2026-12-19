@@ -126,7 +126,7 @@ pub struct Done {
 }
 
 fn file() -> PathBuf {
-    xdg("XDG_STATE_HOME", ".local/state").join("brainshell/undo.jsonl")
+    xdg("XDG_STATE_HOME", ".local/state").join("actionshell/undo.jsonl")
 }
 
 fn line_of(done: &Done) -> String {

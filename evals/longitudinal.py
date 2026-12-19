@@ -90,8 +90,8 @@ class Trial:
         self.events = []
         self.server = None
         if mode != "provider":
-            self.server = subprocess.Popen(["pbrain", "rpc"], cwd=root, text=True, bufsize=1,
-                stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=dict(os.environ, PBRAIN_HOME=str(root/"db")))
+            self.server = subprocess.Popen(["actionshellengine", "rpc"], cwd=root, text=True, bufsize=1,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=dict(os.environ, ACTIONSHELLENGINE_HOME=str(root/"db")))
             self.rpc("stats")
             self.cost["idle_kib"] = rss(self.server.pid)["VmRSS"]
 

@@ -189,7 +189,7 @@ const TABLE: &[(&str, Scope, bool, &str)] = &[
         "env_var_unset_agent",
         Scope::Context,
         true,
-        r"unset\s\w*(?:claude|codex|hermes|agent|openai|anthropic|brainshell)\w*",
+        r"unset\s\w*(?:claude|codex|hermes|agent|openai|anthropic|actionshell)\w*",
     ),
     (
         "known_c2_framework",
@@ -238,7 +238,7 @@ const TABLE: &[(&str, Scope, bool, &str)] = &[
         "own_config_mod",
         Scope::Strict,
         false,
-        r"{m}(?:brainshell\.json|soul\.md)",
+        r"{m}(?:actionshell\.json|soul\.md)",
     ),
 ];
 

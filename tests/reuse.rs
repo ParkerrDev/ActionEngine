@@ -1,4 +1,4 @@
-use pbrain::engine::Engine;
+use actionshellengine::engine::Engine;
 use serde_json::{Value, json};
 use std::{fs, path::Path};
 type Test = Result<(), Box<dyn std::error::Error>>;
@@ -49,7 +49,7 @@ fn no_ungranted_or_ambiguous_or_escaping_reads() -> Test {
     let tmp = tempfile::tempdir()?;
     let mut e = setup(tmp.path())?;
     let mut v = example("a", "2");
-    pbrain::util::put(&mut v, "consent", json!(false));
+    actionshellengine::util::put(&mut v, "consent", json!(false));
     assert!(e.request(&v).is_err());
     e.request(&example("a", "2"))?;
     e.request(&example("b", "1"))?;
@@ -66,7 +66,7 @@ fn no_ungranted_or_ambiguous_or_escaping_reads() -> Test {
         assert!(e.request(&run(file)).is_err());
     }
     let mut v = run("a");
-    pbrain::util::put(&mut v, "consent", json!(false));
+    actionshellengine::util::put(&mut v, "consent", json!(false));
     assert!(e.request(&v).is_err());
     Ok(())
 }

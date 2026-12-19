@@ -1,6 +1,6 @@
 //! Versioned client for local records. MCP exposes read-only discovery by default.
+use actionshellengine::engine::{Engine, database};
 use anyhow::{Context as _, Result, ensure};
-use pbrain::engine::{Engine, database};
 use serde_json::{Value, json};
 use std::io::{BufRead as _, Read as _, Write as _};
 
@@ -9,24 +9,24 @@ const OPS: &[&str] = &[
     "skills", "export", "import", "verify", "inspect", "forget", "correct", "feedback", "optimize",
     "suggest", "mine", "archive",
 ];
-const HELP: &str = "pbrain  ·  project knowledge and verified actions
+const HELP: &str = "ActionShellEngine  ·  project knowledge and verified actions
 
-  pbrain protocol
-  pbrain rpc
-  pbrain mcp
-  pbrain observe lines|words|bytes FILE ANSWER --consent
-  pbrain explain REQUEST
-  pbrain suggest REQUEST
-  pbrain mine
-  pbrain archive DAYS --consent
-  pbrain run REQUEST --consent
-  pbrain actions | history | stats
-  pbrain memory|skills [QUERY]
-  pbrain learn KIND NAME [PREVIOUS_REVISION] --consent < note.md
-  pbrain inspect REVISION
-  pbrain export NAME REVISION CHANNEL --consent
-  pbrain import CHANNEL --consent < bundle.json
-  pbrain verify|optimize|correct|forget|undo REVISION --consent";
+  actionshellengine protocol
+  actionshellengine rpc
+  actionshellengine mcp
+  actionshellengine observe lines|words|bytes FILE ANSWER --consent
+  actionshellengine explain REQUEST
+  actionshellengine suggest REQUEST
+  actionshellengine mine
+  actionshellengine archive DAYS --consent
+  actionshellengine run REQUEST --consent
+  actionshellengine actions | history | stats
+  actionshellengine memory|skills [QUERY]
+  actionshellengine learn KIND NAME [PREVIOUS_REVISION] --consent < note.md
+  actionshellengine inspect REVISION
+  actionshellengine export NAME REVISION CHANNEL --consent
+  actionshellengine import CHANNEL --consent < bundle.json
+  actionshellengine verify|optimize|correct|forget|undo REVISION --consent";
 
 fn send(v: &Value) -> Result<()> {
     let mut out = std::io::stdout().lock();
@@ -50,7 +50,7 @@ fn mcp(engine: &mut Engine, req: &Value) -> Option<Value> {
     let method = req.get("method").and_then(Value::as_str);
     let result = match method {
         Some("initialize") => json!({"protocolVersion":"2025-06-18","capabilities":{"tools":{}},
-            "serverInfo":{"name":"pbrain","version":env!("CARGO_PKG_VERSION")}}),
+            "serverInfo":{"name":"actionshellengine","version":env!("CARGO_PKG_VERSION")}}),
         Some("ping") => json!({}),
         Some("tools/list") => {
             json!({"tools":tools.map(|op|json!({"name":op,"description":format!("Project {op}. Read only."),
@@ -113,7 +113,7 @@ fn command(engine: &mut Engine, op: &str, mut args: Vec<String>) -> Result<()> {
     let mut v = json!({"version":1,"op":op,"consent":consent,"text":args.join(" ")});
     match (op, args.as_slice()) {
         ("archive", [days]) => {
-            pbrain::util::put(&mut v, "days", json!(days.parse::<u16>()?));
+            actionshellengine::util::put(&mut v, "days", json!(days.parse::<u16>()?));
         }
         ("observe", [kind, path, answer]) => {
             v = json!({"version":1,"op":op,"consent":consent,"source":"cli","text":format!("count {kind} in {path}"),
@@ -122,7 +122,7 @@ fn command(engine: &mut Engine, op: &str, mut args: Vec<String>) -> Result<()> {
         ("learn", [kind, name, rest @ ..]) if rest.len() <= 1 => {
             v = json!({"version":1,"op":op,"consent":consent,"kind":kind,"name":name,"content":input()?});
             if let Some(id) = rest.first() {
-                pbrain::util::put(&mut v, "revision", json!(id.parse::<i64>()?));
+                actionshellengine::util::put(&mut v, "revision", json!(id.parse::<i64>()?));
             }
         }
         ("export", [name, id, channel]) => {
@@ -133,7 +133,7 @@ fn command(engine: &mut Engine, op: &str, mut args: Vec<String>) -> Result<()> {
             v = json!({"version":1,"op":op,"consent":consent,"channel":channel,"bundle":obj.get("bundle").unwrap_or(&obj)});
         }
         ("undo" | "optimize" | "verify" | "inspect" | "forget" | "correct", [id]) => {
-            pbrain::util::put(&mut v, "revision", json!(id.parse::<i64>()?));
+            actionshellengine::util::put(&mut v, "revision", json!(id.parse::<i64>()?));
         }
         _ => {}
     }
@@ -149,7 +149,7 @@ fn main() -> Result<()> {
         "--version" => {
             return Ok(writeln!(
                 std::io::stdout(),
-                "pbrain {}",
+                "actionshellengine {}",
                 env!("CARGO_PKG_VERSION")
             )?);
         }

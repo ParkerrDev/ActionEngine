@@ -1,10 +1,10 @@
-# pbrainshell acceptance log
+# actionshell acceptance log
 
 Use the shell checkout on the target Linux machine. The initial pass
 started on 2026-12-11 with the extraction release installed. The source
 tree and installed program advanced during this long run. The follow-up
 commands below identify the final tested subsets. The shell stores each
-latest result in the XDG cache under brainshell-eval/accept/results.tsv.
+latest result in the XDG cache under actionshell-eval/accept/results.tsv.
 
 ```sh
 evals/accept.sh A1 A2 A3 A4 A5 A6 A7 B1 B4 C1 C2 C3 C4 C5 C6 C7 C8 \
@@ -51,7 +51,7 @@ follow-up. Gate p99 was 1.090 ms, one completion timed out and terminal
 startup added 6.5 ms. These overloaded results remain relevant for a
 machine running multiple builds.
 
-The shell at 812daf4 pins pbrain 177492b by full Git revision. Two upgrades
+The shell at 812daf4 pins actionshellengine 177492b by full Git revision. Two upgrades
 and rollback in a disposable home preserved the existing session, action
 and executable name. The checksum-verified Linux archive installed without
 a source checkout. Its executable matched the installed release byte for
@@ -59,7 +59,7 @@ byte. The LLVM count command was on PATH for both literal and paraphrased
 held-out tests.
 
 ```sh
-bin/test-upgrade /path/to/previous/brainshell
+bin/test-upgrade /path/to/previous/actionshell
 bin/package
 evals/accept.sh H1 H2 H3 H4 I1 I2 I3 I4
 evals/accept.sh A4 A5 A6 A7 E2 A2 A8
@@ -96,7 +96,7 @@ reported separately.
 
 | Harness | Tasks solved per trial | Median tokens per success |
 | --- | --- | ---: |
-| pbrainshell | 10, 10, 10 | 1,818 |
+| actionshell | 10, 10, 10 | 1,818 |
 | Pi | 10, 9, 10 | 3,149 |
 | minion | 10, 10, 10 | 4,083 |
 | hax | 10, 10, 10 | 6,583 |

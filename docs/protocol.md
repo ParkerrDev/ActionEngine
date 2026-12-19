@@ -1,7 +1,7 @@
 # Local protocol v1
 
-Run in the project root. Check `pbrain protocol` and require version 1 and
-the desired capability. Send one JSON object per line to `pbrain rpc`.
+Run in the project root. Check `actionshellengine protocol` and require version 1 and
+the desired capability. Send one JSON object per line to `actionshellengine rpc`.
 The client supplies a request ID. A result has `version`, `id`, `type` set
 to `result` and a `data` object. An error has `type` set to `error` and
 a `message`. Limit input to one MiB per frame. Malformed JSON does not
@@ -63,7 +63,7 @@ tokens, account configuration or conversation history are added to bundles.
 
 ## Other boundaries
 
-`pbrain mcp` offers read-only discovery. Start it only with a host that may
+`actionshellengine mcp` offers read-only discovery. Start it only with a host that may
 read the selected project's knowledge. The shell's local .act language
 can invoke shell and MCP tools. Those trusted local records cannot be
 exported through this protocol. A host using the Rust Batch interface

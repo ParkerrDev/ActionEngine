@@ -7,10 +7,10 @@ use std::{
 #[test]
 fn read_only_mcp_discovery_and_malformed_recovery() -> Result<(), Box<dyn std::error::Error>> {
     let dir = tempfile::tempdir()?;
-    let mut child = Command::new(env!("CARGO_BIN_EXE_pbrain"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_actionshellengine"))
         .arg("mcp")
         .current_dir(dir.path())
-        .env("PBRAIN_HOME", dir.path())
+        .env("ACTIONSHELLENGINE_HOME", dir.path())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;

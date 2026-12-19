@@ -1,11 +1,11 @@
 //! A host compares reductions on independent held-out snapshots. No file
 //! system reads or actions are eligible for reordering in this example.
-use anyhow::{Result, ensure};
-use pbrain::procedure::Count::{Bytes, Lines, Words};
-use pbrain::reduction::{
+use actionshellengine::procedure::Count::{Bytes, Lines, Words};
+use actionshellengine::reduction::{
     Candidate,
     Op::{Add, Input, Literal},
 };
+use anyhow::{Result, ensure};
 use std::hint::black_box;
 use std::io::Write as _;
 use std::time::Instant;

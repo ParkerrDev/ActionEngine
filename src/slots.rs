@@ -370,7 +370,7 @@ fn list_items(text: &str) -> Vec<(String, String)> {
 
 impl World for Here {
     fn listed(&self, action: &str, slot: &str, line: &str) -> Vec<(String, String)> {
-        let dir = crate::util::xdg("XDG_CACHE_HOME", ".cache").join("brainshell/lists");
+        let dir = crate::util::xdg("XDG_CACHE_HOME", ".cache").join("actionshell/lists");
         let file = dir.join(format!("{action}.{slot}.tsv"));
         let fresh = std::fs::metadata(&file)
             .and_then(|m| m.modified())

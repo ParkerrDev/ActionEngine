@@ -29,9 +29,9 @@ pub(crate) fn string<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
 }
 #[must_use]
 pub fn database() -> PathBuf {
-    std::env::var_os("PBRAIN_HOME")
+    std::env::var_os("ACTIONSHELLENGINE_HOME")
         .map_or_else(
-            || crate::util::xdg("XDG_DATA_HOME", ".local/share").join("pbrain"),
+            || crate::util::xdg("XDG_DATA_HOME", ".local/share").join("actionshellengine"),
             PathBuf::from,
         )
         .join("state.db")

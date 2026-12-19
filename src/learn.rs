@@ -48,7 +48,7 @@ const MAX_SAID: usize = 4000;
 /// Where the slot values that worked are kept: action, slot, value, how
 /// often, a line each.
 fn said_file() -> PathBuf {
-    crate::util::xdg("XDG_STATE_HOME", ".local/state").join("brainshell/said.tsv")
+    crate::util::xdg("XDG_STATE_HOME", ".local/state").join("actionshell/said.tsv")
 }
 
 /// Notes that an action worked with this value for a slot: said again
@@ -371,7 +371,7 @@ fn key(request: &str) -> String {
 
 /// Where requests wait to be seen a second time.
 fn waiting() -> PathBuf {
-    crate::util::xdg("XDG_STATE_HOME", ".local/state").join("brainshell/learn.jsonl")
+    crate::util::xdg("XDG_STATE_HOME", ".local/state").join("actionshell/learn.jsonl")
 }
 
 fn read_waiting() -> Vec<Value> {

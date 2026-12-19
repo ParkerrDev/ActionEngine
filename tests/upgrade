@@ -3,16 +3,16 @@ set -eu
 cd "$(dirname "$0")/.."
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
-export XDG_BIN_HOME="$t/bin" PBRAIN_HOME="$t/state"
+export XDG_BIN_HOME="$t/bin" ACTIONSHELLENGINE_HOME="$t/state"
 mkdir -p "$XDG_BIN_HOME"
-install -m755 "${1:?previous executable}" "$t/bin/pbrain"
-printf 'keep this\n' | "$t/bin/pbrain" learn fact note --consent >/dev/null
+install -m755 "${1:?previous executable}" "$t/bin/actionshellengine"
+printf 'keep this\n' | "$t/bin/actionshellengine" learn fact note --consent >/dev/null
 for n in 1 2; do
     bin/install
-    cmp "$1" "$t/bin/.pbrain.previous"
-    "$t/bin/pbrain" memory | grep -q 'keep this'
+    cmp "$1" "$t/bin/.actionshellengine.previous"
+    "$t/bin/actionshellengine" memory | grep -q 'keep this'
 done
 bin/install rollback
-cmp "$1" "$t/bin/pbrain"
-"$t/bin/pbrain" memory | grep -q 'keep this'
+cmp "$1" "$t/bin/actionshellengine"
+"$t/bin/actionshellengine" memory | grep -q 'keep this'
 echo 'upgraded twice and restored previous executable with notes intact'

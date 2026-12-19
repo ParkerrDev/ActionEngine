@@ -11,7 +11,7 @@ import tempfile
 from urllib.request import urlopen
 
 SCRIPT = str(Path(__file__).resolve())
-PATH = str(Path(shutil.which("pbrain")).parent) + ":/usr/bin:/bin"
+PATH = str(Path(shutil.which("actionshellengine")).parent) + ":/usr/bin:/bin"
 HELPER = r'''import sys, pathlib, json
 from urllib.request import Request, urlopen
 prompt = sys.stdin.read().strip()
@@ -56,7 +56,7 @@ def prepare(base):
 
 
 def brain(thread, op, *args):
-    return json.loads(cli("pbraincode", "brain", op, thread, *args, "--consent"))
+    return json.loads(cli("boocode", "brain", op, thread, *args, "--consent"))
 
 
 def train(base, mode):
@@ -66,11 +66,11 @@ def train(base, mode):
     assert json.loads(cli("bs", "protocol"))["version"] == 1
     helper = base / "counter.py"
     helper.write_text(HELPER)
-    cli("pbraincode", "provider", "Counter", sys.executable, str(helper), mode)
-    thread = cli("pbraincode", "new", "1", "Counter")
+    cli("boocode", "provider", "Counter", sys.executable, str(helper), mode)
+    thread = cli("boocode", "new", "1", "Counter")
     for name, n in [("a.txt", 3), ("b.txt", 2)]:
         Path(name).write_text("".join(f"row {i}\n" for i in range(n)))
-        cli("pbraincode", "send", thread, "count lines in " + name)
+        cli("boocode", "send", thread, "count lines in " + name)
         assert brain(thread, "observe", "lines", name)["verified"]
     helper.unlink()
     if mode == "local":
@@ -88,7 +88,7 @@ def replay(base, thread):
     for n in (10 + secrets.randbelow(100), 5):
         fresh.write_text("hello\n" * n)
         for cmd, prompt in [("bs", f"how many lines in {fresh}?"),
-                            ("pbrainshell", f"line count for {fresh}"),
+                            ("actionshell", f"line count for {fresh}"),
                             ("bs", f"count lines in {fresh}")]:
             assert cli(cmd, "do", "--", prompt) == str(n)
         result = brain(thread, "run", f"count lines in {fresh}")
@@ -98,13 +98,13 @@ def replay(base, thread):
     for name, n in [("first.txt", 3), ("second.txt", 7)]:
         Path(name).write_text("a" * n)
         answer = cli("bs", "-c", "wc -c < " + name)
-        cli("bs", "pbrain", "observe", "bytes", name, answer, "--consent")
+        cli("bs", "actionshellengine", "observe", "bytes", name, answer, "--consent")
     result = brain(thread, "run", f"count bytes in {fresh}")
     assert result["text"] == str(fresh.stat().st_size)
     assert result["inference"] == result["tokens"] == 0
     print("Reverse count", result["text"], "bytes")
     assert Path("calls").read_text().splitlines() == ["called", "called"]
-    stats = json.loads(cli("pbrain", "stats"))
+    stats = json.loads(cli("actionshellengine", "stats"))
     assert stats["successful"] == 9, stats
     print("Two provider calls before removal. Nine verified reuses with network disabled.", stats)
 

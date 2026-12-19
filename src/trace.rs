@@ -64,7 +64,7 @@ impl Span {
 #[must_use]
 pub fn file() -> PathBuf {
     crate::util::xdg("XDG_STATE_HOME", ".local/state")
-        .join("brainshell")
+        .join("actionshell")
         .join("trace.jsonl")
 }
 

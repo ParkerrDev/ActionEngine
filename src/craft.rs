@@ -61,7 +61,7 @@ pub struct By<'a> {
 /// bs's own skills folder.
 #[must_use]
 pub fn own_dir() -> PathBuf {
-    crate::util::xdg("XDG_CONFIG_HOME", ".config").join("brainshell/skills")
+    crate::util::xdg("XDG_CONFIG_HOME", ".config").join("actionshell/skills")
 }
 
 /// Whether a name can be a skill's: lowercase letters, digits, dots,

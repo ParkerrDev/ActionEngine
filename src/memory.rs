@@ -125,9 +125,9 @@ pub fn on() -> bool {
     crate::learn::on() && setting("enabled").and_then(|v| v.as_bool()) != Some(false)
 }
 
-/// One value of the `memory` object in brainshell.json.
+/// One value of the `memory` object in actionshell.json.
 fn setting(key: &str) -> Option<Value> {
-    let path = crate::util::xdg("XDG_CONFIG_HOME", ".config").join("brainshell/brainshell.json");
+    let path = crate::util::xdg("XDG_CONFIG_HOME", ".config").join("actionshell/actionshell.json");
     let text = std::fs::read_to_string(path).ok()?;
     serde_json::from_str::<Value>(&text)
         .ok()?
@@ -487,7 +487,7 @@ impl Store {
                 .unwrap_or(default)
         };
         Self {
-            dir: crate::util::xdg("XDG_DATA_HOME", ".local/share").join("brainshell/memories"),
+            dir: crate::util::xdg("XDG_DATA_HOME", ".local/share").join("actionshell/memories"),
             memory_chars: chars("memory_chars", MEMORY_CHARS),
             user_chars: chars("user_chars", USER_CHARS),
         }
@@ -919,7 +919,7 @@ mod tests {
             "{said:?}"
         );
         // Another fact of the same shape is another fact.
-        let tests = entries(&["The tests of brainshell run with cargo test"]);
+        let tests = entries(&["The tests of actionshell run with cargo test"]);
         let other = Op::Add("The tests of kite-view run with cargo test".to_owned());
         assert_eq!(
             applied(&tests, &[other], 2200).map(|(now, _)| now.len()),
